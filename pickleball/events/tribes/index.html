@@ -77,10 +77,11 @@ function card(c,l,r,ct,a,b,m,f){
  <div class="r${d&&y.a>y.b?' w':''}"><span>${esc(a)}</span><span>${m.length?y.a:''}</span></div><div class="r${d&&y.b>y.a?' w':''}"><span>${esc(b)}</span><span>${m.length?y.b:''}</span></div>
  ${m.length?`<div class="g">${m.map(q=>ok(q)?q.join('-'):`<span class="bad">${q.join('-')} (check)</span>`).join(' &nbsp; ')} &nbsp;|&nbsp; Points ${y.pa}-${y.pb}</div>`:''}</div>`}
 const draw=()=>document.getElementById('app').innerHTML=C.map(c=>{const z=calc(c),s=z.s;
- return `<section><h2>${esc(c.name)}<small>${z.done} of ${c.ties.length} ties done</small></h2><div class="sc"><table><thead><tr><th>#</th><th>Team</th><th>Played</th><th>Ties won</th><th>Matches won</th><th>Points for</th><th>Against</th><th>Diff</th></tr></thead><tbody>
+ return `<section><h2>${esc(c.name)}<small>${z.done} of ${c.ties.length} ties done</small></h2>
+ ${card(c,'FINAL',0,c.fc,z.all?s[0].t:'1st place',z.all?s[1].t:'2nd place',R[c.k+'F'],1)}
+ <div class="sc"><table><thead><tr><th>#</th><th>Team</th><th>Played</th><th>Ties won</th><th>Matches won</th><th>Points for</th><th>Against</th><th>Diff</th></tr></thead><tbody>
  ${s.map((t,i)=>`<tr${i<2&&z.done?' class="q"':''}><td>${z.done?i+1:'-'}</td><td>${esc(t.t)}</td><td>${t.p}</td><td>${t.w}</td><td>${t.m}</td><td>${t.f}</td><td>${t.g}</td><td>${t.f-t.g>0?'+':''}${t.f-t.g}</td></tr>`).join('')}</tbody></table></div>
  <p class="n">Ranked by ties won, matches won, points difference, then head-to-head. ${z.all?'The top 2 play the final.':'Only completed ties count. Highlighted teams are in the final places now.'}${z.three?' <span class="bad">Three or more teams are level on everything: organisers to decide.</span>':''}</p>
- ${card(c,'FINAL',0,c.fc,z.all?s[0].t:'1st place',z.all?s[1].t:'2nd place',R[c.k+'F'],1)}
  ${c.ties.map(([r,ct,a,b],x)=>card(c,'Round '+r,r,ct,c.teams[a],c.teams[b],R[c.k+(x+1)])).join('')}</section>`}).join('');
 draw();
 const show=()=>{const t=document.querySelector(`[data-tab="${location.hash.slice(1)}"]`)?location.hash.slice(1):'live';
