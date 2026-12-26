@@ -14,13 +14,13 @@ h1{margin:0;font-size:26px;line-height:1.1;color:#ffe100;font-weight:900;font-st
 .cols{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));align-items:start}
 h2{margin:0 0 10px;background:#ffe100;color:#001d42;border-radius:10px;padding:8px 14px;font-size:19px;font-weight:800;display:flex;justify-content:space-between;align-items:baseline}h2 small{font-size:13px;font-weight:700}
 .sc{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th{color:#c9d8ec;font-size:12px;text-align:right;padding:6px;font-weight:600}td{padding:10px 6px;text-align:right;border-top:1px solid #3d5a80}
+th b{font-weight:inherit}th{color:#c9d8ec;font-size:12px;text-align:right;padding:6px;font-weight:600}td{padding:10px 6px;text-align:right;border-top:1px solid #3d5a80}
 th:nth-child(2),td:nth-child(2){text-align:left;font-weight:700}td:first-child{color:#ffe100;font-weight:800;text-align:center}
 tr.q td{background:#0a3a78}.n{color:#c9d8ec;font-size:13px;margin:8px 0 18px}
 .t{border:1px solid #3d5a80;border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#00204a}.t.f{border:2px solid #ffe100}
 .h{display:flex;justify-content:space-between;color:#c9d8ec;font-size:12px}.r{display:flex;justify-content:space-between;gap:10px;font-weight:600}.r.w{color:#ffe100;font-weight:800}
 .g{color:#c9d8ec;font-size:13px;margin-top:4px;font-variant-numeric:tabular-nums}.bad{color:#ffb0a0;font-weight:700}
-@media(max-width:600px){th:nth-child(6),td:nth-child(6),th:nth-child(7),td:nth-child(7){display:none}h1{font-size:23px}}
+th i{display:none;font-style:normal}@media(max-width:600px){th b{display:none}th i{display:inline}th{padding:6px 4px;font-size:11px}td{padding:10px 4px;font-size:14px}h1{font-size:23px}}
 nav{position:sticky;top:0;z-index:2;display:flex;gap:6px;background:#001d42;padding:8px 0;margin-bottom:12px}
 nav a{flex:1;text-align:center;padding:11px 4px;min-height:44px;border:1px solid #3d5a80;border-radius:10px;color:#fff;text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap}
 nav a[aria-current]{background:#ffe100;color:#001d42;border-color:#ffe100}nav a:focus-visible{outline:3px solid #fff}
@@ -79,7 +79,7 @@ function card(c,l,r,ct,a,b,m,f){
 const draw=()=>document.getElementById('app').innerHTML=C.map(c=>{const z=calc(c),s=z.s;
  return `<section><h2>${esc(c.name)}<small>${z.done} of ${c.ties.length} ties done</small></h2>
  ${card(c,'FINAL',0,c.fc,z.all?s[0].t:'1st place',z.all?s[1].t:'2nd place',R[c.k+'F'],1)}
- <div class="sc"><table><thead><tr><th>#</th><th>Team</th><th>Played</th><th>Ties won</th><th>Matches won</th><th>Points for</th><th>Against</th><th>Diff</th></tr></thead><tbody>
+ <div class="sc"><table><thead><tr><th>#</th><th>Team</th><th><b>Played</b><i>P</i></th><th><b>Ties won</b><i>Ties</i></th><th><b>Matches won</b><i>Mat</i></th><th><b>Points for</b><i>For</i></th><th><b>Points against</b><i>Agst</i></th><th>Diff</th></tr></thead><tbody>
  ${s.map((t,i)=>`<tr${i<2&&z.done?' class="q"':''}><td>${z.done?i+1:'-'}</td><td>${esc(t.t)}</td><td>${t.p}</td><td>${t.w}</td><td>${t.m}</td><td>${t.f}</td><td>${t.g}</td><td>${t.f-t.g>0?'+':''}${t.f-t.g}</td></tr>`).join('')}</tbody></table></div>
  <p class="n">Ranked by ties won, matches won, points difference, then head-to-head. ${z.all?'The top 2 play the final.':'Only completed ties count. Highlighted teams are in the final places now.'}${z.three?' <span class="bad">Three or more teams are level on everything: organisers to decide.</span>':''}</p>
  ${c.ties.map(([r,ct,a,b],x)=>card(c,'Round '+r,r,ct,c.teams[a],c.teams[b],R[c.k+(x+1)])).join('')}</section>`}).join('');
