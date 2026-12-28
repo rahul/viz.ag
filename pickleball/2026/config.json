@@ -3,7 +3,7 @@
 "club":"Vizag Pickleball Club",
 "index":{"name":"Third Shot Index","short":"TSI","start":1000,"k_new":160,"k_regular":24,"settle":40,"win_weight":0.3,"strong":1150},
 "min_matches":{"doubles":20,"singles":10,"month":8,"month_singles":5},
-"activity":{"days":10,"levels":[[3,"Active"],[1,"Occasional"],[0,"Inactive"]]},
+"activity":{"days":10,"levels":[[6,"Active"],[1,"Occasional"],[0,"Inactive"]]},
 "theme":"club",
 "month_themes":{},
 "event_themes":{}
