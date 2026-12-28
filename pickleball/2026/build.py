@@ -122,11 +122,15 @@ def season():
     mo=sorted({v['date'][:7] for v in E});cnt={m:sum(len(v['matches']) for v in E if v['date'][:7]==m) for m in mo};bm=top(mo,cnt.get)
     L=[('Most matches',f'{N[a]}, {n[a]}'),('Best attendance',f'{N[b]}, {len(days[b])} of {len(E)} match days'),('Longest win streak',f'{N[s]}, {streak(s)} in a row'),('Best win rate (50+ matches)',f'{N[r]}, {100*w[r]/n[r]:.0f}%'),('Best partnership (10+ together)',f'{N[q[0]]} & {N[q[1]]}, won {pair[q][1]} of {pair[q][0]}'),('Biggest rivalry',f'{N[v[0]]} and {N[v[1]]} met {riv[v][0]} times ({riv[v][1]}-{riv[v][0]-riv[v][1]})'),('Biggest upset',f'{" & ".join(N[p] for p in A)} beat {" & ".join(N[p] for p in B)} {sc[0]}-{sc[1]} on {day(up[0]["date"])}, with a {100*(up[2] if up[3] else 1-up[2]):.0f}% chance'),('Close games',f'{close} matches ({100*close/M:.0f}%) were decided by 2 points or fewer'),('Busiest month',f'{MON[int(bm[5:])-1]}, {cnt[bm]} matches')]
     boards={'Doubles':board(E,MIN['doubles'],2),'Singles':board(E,MIN['singles'],1)}
-    months={f'{MON[int(m[5:])-1]} {t}':b for t,f,least in(('doubles',2,MIN['month']),('singles',1,MIN['month_singles'])) for m in reversed(mo) if len(b:=board([v for v in E if v['date'][:7]<=m],least,f,[v for v in E if v['date'][:7]==m]))>2}
+    def month(m,f,least):
+        G=[v for v in E if v['date'][:7]==m];name=MON[int(m[5:])-1]
+        if not any(len(x[1])==f for v in G for x in v['matches']): return f'No {"singles" if f==1 else "doubles"} matches in {name}.'
+        return board([v for v in E if v['date'][:7]<=m],least,f,G) or f'Nobody played {least} {"singles" if f==1 else "doubles"} matches in {name}.'
+    months={MON[int(m[5:])-1]:{'Doubles':month(m,2,MIN['month']),'Singles':month(m,1,MIN['month_singles'])} for m in reversed(mo)}
     opt=lambda o:''.join(f'<option>{k}</option>' for k in o)
     ex=[(v['date'],v['title'],url(v),f'{len(v["matches"])} matches') for v in E]
     body=kpi((f'{M:,}','matches'),(len(n),'players'),(len(E),'match days'),(len(big['matches']),f'matches on the busiest day, {day(big["date"])}'))+f'''<div class="cols"><section><h2>{F["season"]} leaderboard</h2><select id="y" aria-label="Match type">{opt(boards)}</select><div id="yt"></div><p class="n">Minimum {MIN["doubles"]} doubles matches, or {MIN["singles"]} for singles. {LAST}</p></section>
-<section><h2>Monthly leaderboard</h2><select id="m" aria-label="Month">{opt(months)}</select><div id="mt"></div><p class="n">{X["short"]} at the end of the month. Matches and wins are for that month only. Minimum {MIN["month"]} doubles matches, or {MIN["month_singles"]} for singles.</p></section>
+<section><h2>Monthly leaderboard</h2><select id="m" aria-label="Month">{opt(months)}</select> <select id="mf" aria-label="Match type">{opt(boards)}</select><div id="mt"></div><p class="n">{X["short"]} at the end of the month. Matches and wins are for that month only. Minimum {MIN["month"]} doubles matches, or {MIN["month_singles"]} for singles.</p></section>
 <section><h2>Highlights</h2><ul>{"".join(f"<li><b>{a}:</b> {e(b)}</li>" for a,b in L)}</ul></section>
 <section><h2>Events</h2>{"".join(f'<a class="e" href="{u}"><span>{e(t)}</span><small>{day(d)}<br>{e(z)}</small></a>' for d,t,u,z in sorted(ex,reverse=True))}</section>
 {HOW}</div>
