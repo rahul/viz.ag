@@ -10,6 +10,7 @@ D=json.loads((HERE/'data.json').read_text());F=json.loads((HERE/'config.json').r
 N,E,X,MIN=D['players'],D['events'],F['index'],F['min_matches'];e=html.escape
 MON='January February March April May June July August September October November December'.split()
 day=lambda d:f'{int(d[8:])} {MON[int(d[5:7])-1]}'
+url=lambda v:v.get('url') or f'../events/{v["date"]}/index.html'  # an event with its own page sets "url"
 won=lambda g:sum(a>b for a,b in g)>sum(a<b for a,b in g)
 
 def index(events,only=None):
@@ -82,7 +83,7 @@ def event(i):
     if not ties:
         for c,G in itertools.groupby(M,key=lambda m:m[0]):
             G=list(G);out+=f'<section><h2>{e(c or "Results")}<small>{len(G)} matches</small></h2>{"".join(map(game,G[:12]))}'+(f'<details><summary>Show the other {len(G)-12}</summary>{"".join(map(game,G[12:]))}</details>' if len(G)>12 else '')+'</section>'
-    lk=lambda j,t:f'<a href="../{E[j]["date"]}/index.html">{t}</a>' if 0<=j<len(E) else ''
+    lk=lambda j,t:f'<a href="../../2026/{url(E[j])}">{t}</a>' if 0<=j<len(E) else ''
     page(EV/d/'index.html','../../2026/',ev['title'],f'{day(d)} {d[:4]}',kpi(*k)+'<div class="cols">'+out+'</div>',theme(d),f'<nav><a href="../../2026/index.html">Season {F["season"]}</a>{lk(i-1,"Previous")}{lk(i+1,"Next")}</nav>')
 
 def season():
@@ -104,7 +105,7 @@ def season():
     boards={'All matches':board(E,MIN['year']),'Doubles only':board(E,MIN['doubles'],2),'Singles only':board(E,MIN['singles'],1)}
     months={MON[int(m[5:])-1]:board([v for v in E if v['date'][:7]<=m],MIN['month'],None,[v for v in E if v['date'][:7]==m]) for m in reversed(mo)}
     opt=lambda o:''.join(f'<option>{k}</option>' for k in o)
-    ex=[(x['date'],x['title'],x['url'],x['note']) for x in F['extra_events']]+[(v['date'],v['title'],f'../events/{v["date"]}/index.html',f'{len(v["matches"])} matches') for v in E]
+    ex=[(v['date'],v['title'],url(v),f'{len(v["matches"])} matches') for v in E]
     body=kpi((f'{M:,}','matches'),(len(n),'players'),(len(E),'match days'),(len(big['matches']),f'matches on the busiest day, {day(big["date"])}'))+f'''<div class="cols"><section><h2>{F["season"]} leaderboard</h2><select id="y" aria-label="Match type">{opt(boards)}</select><div id="yt"></div><p class="n">Minimum {MIN["year"]} matches, or {MIN["singles"]} for singles.</p></section>
 <section><h2>Monthly leaderboard</h2><select id="m" aria-label="Month">{opt(months)}</select><div id="mt"></div><p class="n">{X["short"]} at the end of the month. Matches and wins are for that month only. Minimum {MIN["month"]} matches.</p></section>
 <section><h2>Highlights</h2><ul>{"".join(f"<li><b>{a}:</b> {e(b)}</li>" for a,b in L)}</ul></section>
@@ -119,8 +120,9 @@ def players():
     """player.html reads history.json: every match with each player's index afterwards."""
     log=index(E)[3];at={v['date']:i for i,v in enumerate(E)}
     J=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':'))
-    (HERE/'history.json').write_text('{"n":'+J(N)+',"e":'+J([[v['date'],v['title']] for v in E])+',"m":[\n'+',\n'.join(J([at[ev['date']],m[1],m[2],m[3],[af[p] for p in m[1]+m[2]]]) for ev,m,_,_,_,af in log)+'\n]}')
+    (HERE/'history.json').write_text('{"n":'+J(N)+',"e":'+J([[v['date'],v['title'],url(v)] for v in E])+',"m":[\n'+',\n'.join(J([at[ev['date']],m[1],m[2],m[3],[af[p] for p in m[1]+m[2]]]) for ev,m,_,_,_,af in log)+'\n]}')
     page(HERE/'player.html','','Player history',f'{F["club"]} {F["season"]}','<div id="o"><p class="n">Loading matches...</p></div><script>const X='+J({'s':X['short'],'b':X['start']})+'</script><script src="player.js"></script>',theme(),f'<nav><a href="index.html">Season {F["season"]}</a></nav>')
 players()
-for i in range(len(E)):event(i)
+for i in range(len(E)):
+    if not E[i].get('url'):event(i)
 season();print(len(E),'event pages')
