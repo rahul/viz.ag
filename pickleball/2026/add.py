@@ -6,13 +6,12 @@ import argparse,csv,json,re,subprocess,sys
 from pathlib import Path
 H=Path(__file__).parent;a=argparse.ArgumentParser();a.add_argument('csv');a.add_argument('--ids',required=True);a.add_argument('--title',required=True);a.add_argument('--data',default=H/'data.json');a.add_argument('--replace',action='store_true');a.add_argument('--dry',action='store_true');o=a.parse_args()
 D=json.loads(Path(o.data).read_text());I=json.loads(Path(o.ids).read_text());N=D['players'];new=[];bad=[]
-def short(s):
-    t=[w.capitalize() for w in re.sub(r'\(.*?\)|\.',' ',s).split() if w.lower()!='gaaru'];n=t[0]+(f' {t[-1][0]}.' if len(t)>1 else '')
-    return ' '.join(t) if n in N.values() else n
+def split(s):
+    t=[w.capitalize() for w in re.sub(r'\(.*?\)|\.',' ',s).split() if w.lower()!='gaaru'];return ' '.join(t[:-1] or t)+'|'+(t[-1] if len(t)>1 else '')
 def key(name,i):
     i=i.strip().upper() or 'n:'+name.strip().lower()
     if i not in I:
-        I[i]='p%d'%(max(int(k[1:]) for k in N)+1);N[I[i]]=short(name);new.append(f'{name} ({i}) shown as {N[I[i]]}')
+        I[i]='p%d'%(max(int(k[1:]) for k in N)+1);N[I[i]]=split(name);new.append(f'{name} ({i}) saved as {N[I[i]]} (first|last, edit in data.json if wrong)')
     return I[i]
 rows=list(csv.DictReader(open(o.csv,encoding='utf-8-sig')));dates={x['date'] for x in rows}
 if len(dates)!=1: sys.exit(f'One event date per file, found {sorted(dates)}')

@@ -1,15 +1,25 @@
 #!/usr/bin/env python3
 """Builds the season page and every event page.  Run: python3 pickleball/2026/build.py
-data.json   results (add an event, one match per line: [category or tie number, side A, side B, [[a,b],...]])
+data.json   players as "first|last" or "first|last|full name", then results (add an event, one match per line: [category or tie number, side A, side B, [[a,b],...]])
 config.json names, index settings, minimum matches and which theme goes where
 themes.css  colours, one line per look      site.css  layout, uses only the theme colours"""
 import json,math,html,itertools,collections as C
 from pathlib import Path
 HERE=Path(__file__).parent;EV=HERE.parent/'events'
 D=json.loads((HERE/'data.json').read_text());F=json.loads((HERE/'config.json').read_text())
-N,E,X,MIN=D['players'],D['events'],F['index'],F['min_matches'];e=html.escape
+Q,E,X,MIN=D['players'],D['events'],F['index'],F['min_matches'];e=html.escape
 MON='January February March April May June July August September October November December'.split()
 day=lambda d:f'{int(d[8:])} {MON[int(d[5:7])-1]}'
+def sized():
+    # s always fits, m and l shrink the last name to an initial on narrow screens, x never does (its initial would match someone else)
+    cut=lambda v:(v[0].lower().replace('hh','h').rstrip('h'),v[1].split()[-1][0] if v[1] else '')
+    P={p:(v.split('|')+['',''])[:3] for p,v in Q.items()};c=C.Counter(map(cut,P.values()));out={}
+    for p,v in P.items():
+        n=len(v[0]+v[1]);out[p]='|'.join(v+['x' if c[cut(v)]>1 else 's' if n<14 or len(v[1])<2 else 'm' if n<19 else 'l'])
+    return out
+NM=sized();N={p:' '.join(v.split('|')[:2]).strip() for p,v in NM.items()}
+def tag(p):
+    g,f,_,k=NM[p].split('|');return f'<span>{e(g)}</span>'+(f' <small><i>{e(f)}</i><b>{e(f.split()[-1][0])}.</b></small>' if f else '')
 url=lambda v:v.get('url') or f'../events/{v["date"]}/index.html'  # an event with its own page sets "url"
 won=lambda g:sum(a>b for a,b in g)>sum(a<b for a,b in g)
 
@@ -32,7 +42,7 @@ def index(events,only=None):
 def board(events,least,only=None,count=None):
     R,n,w,_=index(events,only)
     if count:_,n,w,_=index(count,only)
-    return [[N[p],round(R[p]),n[p],w[p],p] for p in sorted((p for p in n if n[p]>=least),key=lambda p:-R[p])]
+    return [[p,round(R[p]),n[p],w[p]] for p in sorted((p for p in n if n[p]>=least),key=lambda p:-R[p])]
 def theme(d=None): return F['event_themes'].get(d) or (d and F['month_themes'].get(d[:7])) or F['theme']
 def page(path,up,title,sub,body,th,nav=''):
     path.parent.mkdir(parents=True,exist_ok=True)
@@ -43,7 +53,7 @@ def page(path,up,title,sub,body,th,nav=''):
 {body}
 </main></body></html>
 ''')
-link=lambda p,up:f'<a class="p" href="{up}player.html#{p}">{e(N[p])}</a>'
+link=lambda p,up:f'<a class="p {NM[p][-1]}" href="{up}player.html#{p}">{tag(p)}</a>'
 class Raw(str):pass
 cell=lambda c:c if isinstance(c,Raw) else e(str(c))
 table=lambda head,rows,top=0:'<div class="sc"><table><tr>'+''.join(f'<th>{h}</th>' for h in head)+'</tr>'+''.join(f'<tr{" class=q" if i<top else ""}><td>{i+1}</td>'+''.join(f'<td>{cell(c)}</td>' for c in r)+'</tr>' for i,r in enumerate(rows))+'</table></div>'
@@ -78,7 +88,7 @@ def event(i):
             std=[[n,*v[:3],f'{v[3]:+d}'] for (q,n),v in sorted(T.items(),key=lambda x:(-x[1][1],-x[1][2],-x[1][3])) if q==dv]
             out+=f'<section><h2>{dv+" teams" if dv else "Team standings"}<small>{"before the knockouts" if ko else ""}</small></h2>{table(["#","Team","Ties","Won","Matches","Diff"],std)}</section>'
         out+=f'<section><h2>Ties</h2>{"".join(c for _,c in sorted(cards,key=lambda c:not c[0]))}</section>'
-    if fixed: out+=f'<section><h2>Pairs</h2>{table(["#","Pair","Played","Won","Diff"],[[" & ".join(N[p] for p in q),*r] for q,r in zip([x[0] for x in sorted(pr.items(),key=lambda x:(-x[1][1],-x[1][2]))],[z[1:] for z in rank(pr,str)])],3)}</section>'
+    if fixed: out+=f'<section><h2>Pairs</h2>{table(["#","Pair","Played","Won","Diff"],[[Raw(" &amp; ".join(link(p,'../../2026/') for p in q)),*r] for q,r in zip([x[0] for x in sorted(pr.items(),key=lambda x:(-x[1][1],-x[1][2]))],[z[1:] for z in rank(pr,str)])],3)}</section>'
     pl=rank(S,lambda p:Raw(link(p,'../../2026/')));out+=f'<section><h2>Players</h2>{table(H,pl[:10],3)}'+(f'<details><summary>All {len(pl)} players</summary>{table(H,pl,3)}</details>' if len(pl)>10 else '')+'<p class="n">Ordered by matches won, then points difference.</p></section>'
     if not ties:
         for c,G in itertools.groupby(M,key=lambda m:m[0]):
@@ -111,17 +121,17 @@ def season():
 <section><h2>Highlights</h2><ul>{"".join(f"<li><b>{a}:</b> {e(b)}</li>" for a,b in L)}</ul></section>
 <section><h2>Events</h2>{"".join(f'<a class="e" href="{u}"><span>{e(t)}</span><small>{day(d)}<br>{e(z)}</small></a>' for d,t,u,z in sorted(ex,reverse=True))}</section>
 <section><h2>How the {X["name"]} works</h2><ul><li>Everyone starts at {X["start"]}.</li><li>Before each match, both sides get an expected result from their {X["short"]}. Do better than expected and you go up. Do worse and you go down.</li><li>Each result counts {100*X["win_weight"]:.0f}% for the win and {100-100*X["win_weight"]:.0f}% for the score margin, so 15-3 counts more than 15-13.</li><li>In doubles, a pair's strength is the average of the two partners.</li><li>New players move quickly. Regulars settle down.</li></ul></section></div>
-<script>const D={json.dumps({"y":boards,"m":months},separators=(",",":"))};
-for(const k of ['y','m']){{const s=document.getElementById(k),o=document.getElementById(k+'t');let all=0;const draw=()=>{{const r=D[k][s.value];o.innerHTML='<div class="sc"><table><tr><th>#</th><th>Player</th><th>{X["short"]}</th><th>Played</th><th>Won</th><th>Win%</th></tr>'+r.slice(0,all?999:20).map((x,i)=>`<tr${{i<3?' class="q"':''}}><td>${{i+1}}</td><td><a class="p" href="player.html#${{x[4]}}">${{x[0]}}</a></td><td>${{x[1]}}</td><td>${{x[2]}}</td><td>${{x[3]}}</td><td>${{Math.round(100*x[3]/x[2])}}</td></tr>`).join('')+'</table></div>'+(r.length>20&&!all?`<details><summary>Show all ${{r.length}} players</summary></details>`:'');const d=o.querySelector('details');if(d)d.ontoggle=()=>{{all=1;draw()}}}};s.onchange=()=>{{all=0;draw()}};draw()}}</script>'''
+<script src="names.js"></script><script>const D={json.dumps({"n":NM,"y":boards,"m":months},separators=(",",":"),ensure_ascii=False)};
+for(const k of ['y','m']){{const s=document.getElementById(k),o=document.getElementById(k+'t');let all=0;const draw=()=>{{const r=D[k][s.value];o.innerHTML='<div class="sc"><table><tr><th>#</th><th>Player</th><th>{X["short"]}</th><th>Played</th><th>Won</th><th>Win%</th></tr>'+r.slice(0,all?999:20).map((x,i)=>`<tr${{i<3?' class="q"':''}}><td>${{i+1}}</td><td>${{plink(x[0],D.n[x[0]],'player.html')}}</td><td>${{x[1]}}</td><td>${{x[2]}}</td><td>${{x[3]}}</td><td>${{Math.round(100*x[3]/x[2])}}</td></tr>`).join('')+'</table></div>'+(r.length>20&&!all?`<details><summary>Show all ${{r.length}} players</summary></details>`:'');const d=o.querySelector('details');if(d)d.ontoggle=()=>{{all=1;draw()}}}};s.onchange=()=>{{all=0;draw()}};draw()}}</script>'''
     page(HERE/'index.html','',f'{F["club"]} {F["season"]}','Season leaderboard, events and highlights',body,theme())
     for a,b in L:print(f'{a}: {b}')
-    print({k:v[:5] for k,v in boards.items()});print({m:cnt[m] for m in mo})
+    print({k:[[N[x[0]],*x[1:]] for x in v[:5]] for k,v in boards.items()});print({m:cnt[m] for m in mo})
 def players():
     """player.html reads history.json: every match with each player's index afterwards."""
     log=index(E)[3];at={v['date']:i for i,v in enumerate(E)}
     J=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':'))
-    (HERE/'history.json').write_text('{"n":'+J(N)+',"e":'+J([[v['date'],v['title'],url(v)] for v in E])+',"m":[\n'+',\n'.join(J([at[ev['date']],m[1],m[2],m[3],[af[p] for p in m[1]+m[2]]]) for ev,m,_,_,_,af in log)+'\n]}')
-    page(HERE/'player.html','','Player history',f'{F["club"]} {F["season"]}','<div id="o"><p class="n">Loading matches...</p></div><script>const X='+J({'s':X['short'],'b':X['start']})+'</script><script src="player.js"></script>',theme(),f'<nav><a href="index.html">Season {F["season"]}</a></nav>')
+    (HERE/'history.json').write_text('{"n":'+J(NM)+',"e":'+J([[v['date'],v['title'],url(v)] for v in E])+',"m":[\n'+',\n'.join(J([at[ev['date']],m[1],m[2],m[3],[af[p] for p in m[1]+m[2]]]) for ev,m,_,_,_,af in log)+'\n]}')
+    page(HERE/'player.html','','Player history',f'{F["club"]} {F["season"]}','<div id="o"><p class="n">Loading matches...</p></div><script>const X='+J({'s':X['short'],'b':X['start']})+'</script><script src="names.js"></script><script src="player.js"></script>',theme(),f'<nav><a href="index.html">Season {F["season"]}</a></nav>')
 players()
 for i in range(len(E)):
     if not E[i].get('url'):event(i)
