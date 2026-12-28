@@ -5,7 +5,7 @@ config.json names, index settings, minimum matches and which theme goes where
 start.json  starting index of players who do not start at the usual one ("start" in config.json)
 slugs.json  every player address ever used, so old links keep working after a name change (written by this script)
 themes.css  colours, one line per look      site.css  layout, uses only the theme colours"""
-import json,math,html,re,unicodedata,itertools,collections as C
+import json,math,html,hashlib,re,unicodedata,itertools,collections as C
 from pathlib import Path
 HERE=Path(__file__).parent;EV=HERE.parent/'events';PL=HERE.parent/'players'
 D=json.loads((HERE/'data.json').read_text());F=json.loads((HERE/'config.json').read_text())
@@ -60,12 +60,15 @@ ACT=F['activity'];RECENT=[{p for m in v['matches'] for p in m[1]+m[2]} for v in 
 been=lambda p:sum(p in s for s in RECENT)  # how many of the club's latest match days
 level=lambda p:next(i for i,(k,_) in enumerate(ACT['levels']) if been(p)>=k)
 def theme(d=None): return F['event_themes'].get(d) or (d and F['month_themes'].get(d[:7])) or F['theme']
+tagv=lambda s:hashlib.md5(s.encode()).hexdigest()[:8]
+VER={f:tagv((HERE/f).read_text()) for f in('themes.css','site.css','names.js','board.js','player.js')}  # added to links, so phones never mix an old script with a new page
 def page(path,up,title,sub,body,th,nav=''):
+    body=re.sub(r'src="([./0-9]*)(\w+\.js)"',lambda m:f'src="{m[1]}{m[2]}?v={VER[m[2]]}"',body)
     path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text(f'''<!DOCTYPE html>
 <html lang="en" data-theme="{th}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)}</title>
 <meta name="description" content="{e(title)}, {e(sub)}. {e(F['club'])}."><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,600;0,700;0,800;1,900&display=swap">
-<link rel="stylesheet" href="{up}themes.css"><link rel="stylesheet" href="{up}site.css"></head><body><main>{nav}<header><h1>{e(title)}</h1><p>{e(sub)}</p></header>
+<link rel="stylesheet" href="{up}themes.css?v={VER["themes.css"]}"><link rel="stylesheet" href="{up}site.css?v={VER["site.css"]}"></head><body><main>{nav}<header><h1>{e(title)}</h1><p>{e(sub)}</p></header>
 {body}
 </main></body></html>
 ''')
@@ -160,7 +163,7 @@ def players():
     nav=f'<nav><a href="../2026/index.html">Season {F["season"]}</a><a href="../events/index.html">All events</a></nav>'
     page(PL/'index.html','../2026/','All-time ratings',F['club'],body,theme(),nav)
     (PL/'history.json').write_text('{"n":'+J(NM)+',"a":'+J({p:[LV[level(p)][1],been(p)] for p in sorted(n)})+',"e":'+J([[v['date'],v['title'],url(v)] for v in E])+',"m":[\n'+',\n'.join(J([at[ev['date']],m[1],m[2],m[3],[af[p] for p in m[1]+m[2]]]) for ev,m,_,_,_,af in log)+'\n]}')
-    X2=J({'s':X['short'],'r':MIN['rating'],'g':X['strong'],'d':ACT['days'],'l':ACT['lines'],'c':F['confidence']});back=nav.replace('href="../','href="../../').replace('<nav>','<nav><a href="../index.html">All-time ratings</a>')
+    X2=J({'h':tagv((PL/'history.json').read_text()),'s':X['short'],'r':MIN['rating'],'g':X['strong'],'d':ACT['days'],'l':ACT['lines'],'c':F['confidence']});back=nav.replace('href="../','href="../../').replace('<nav>','<nav><a href="../index.html">All-time ratings</a>')
     for p in Q:
         if p in n:page(PL/SL[p]/'index.html','../../2026/',(Q[p].split('|')+['',''])[2] or N[p],F['club'],f'<div id="o"><p class="n">Loading matches...</p></div><script>const P="{p}",X={X2};X.b={START.get(p,X["start"])}</script><script src="../../2026/names.js"></script><script src="../../2026/player.js"></script>',theme(),back)
     # old links keep working: earlier addresses after a name change, and player.html#p12
