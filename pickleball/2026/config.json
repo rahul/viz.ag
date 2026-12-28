@@ -4,7 +4,7 @@
 "index":{"name":"Third Shot Index","short":"TSI","start":1000,"k_new":160,"k_regular":24,"settle":40,"win_weight":0.3,"strong":1100},
 "confidence":[[20,"High"],[10,"Medium"],[0,"Low"]],
 "min_matches":{"doubles":20,"singles":10,"month":8,"month_singles":5},
-"activity":{"days":10,"levels":[[6,"Active"],[2,"Occasional"],[0,"Inactive"]]},
+"activity":{"days":10,"levels":[[6,"Active"],[2,"Occasional"],[0,"Inactive"]],"lines":{"Active":"A court regular","Occasional":"Joins the fun now and then","Inactive":"Due a comeback"}},
 "instagram":"https://www.instagram.com/stories/vizag.pickleball.club/",
 "theme":"club",
 "month_themes":{},

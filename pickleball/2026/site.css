@@ -29,3 +29,4 @@ td .p:has(+.d){display:block;padding:10px 0 2px;margin-top:-10px}td .p+.d{font-w
 .c td:nth-child(n+2){white-space:nowrap}
 .bc{gap:0;margin-bottom:0}.bc>*{padding:8px 0}.bc>*+*:before{content:'\203A';display:inline-block;margin:0 8px;color:var(--dim)}.bc span{color:var(--dim);font-weight:400}
 .bc{flex-wrap:nowrap;white-space:nowrap}.bc a{flex:none}.bc span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.a{margin:0 0 20px}.a b{font-size:18px}.a span{color:var(--dim);font-size:14px}.dots{display:flex;gap:6px;margin:8px 0 6px}.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line)}.dots .on{background:var(--accent);border-color:var(--accent)}
