@@ -2322,7 +2322,7 @@
 [9,["p273","p94"],["p229","p255"],[[12,15]]],
 [9,["p233","p274"],["p229","p148"],[[13,15]]]
 ]},
-{"date":"2026-12-26","title":"TRIBES.","url":"../events/tribes/","ties":[["Open tie 1","Meatonn Paddlers","Vikings"],["Open tie 2","Warriors","Dire Wolves"],["Open tie 3","Meatonn Paddlers","Warriors"],["Open tie 4","Vikings","Dire Wolves"],["Open tie 5","Meatonn Paddlers","Dire Wolves"],["Open tie 6","Vikings","Warriors"],["Intermediate tie 1","Sporting Titans","Arrakis Assassins"],["Intermediate tie 2","Royal Rebels","Vini Vidi Vici"],["Intermediate tie 3","Meatonn Budding Paddlers","Arrakis Assassins"],["Intermediate tie 4","Sporting Titans","Royal Rebels"],["Intermediate tie 5","Meatonn Budding Paddlers","Vini Vidi Vici"],["Intermediate tie 6","Royal Rebels","Arrakis Assassins"],["Intermediate tie 7","Meatonn Budding Paddlers","Royal Rebels"],["Intermediate tie 8","Sporting Titans","Vini Vidi Vici"],["Intermediate tie 9","Meatonn Budding Paddlers","Sporting Titans"],["Intermediate tie 10","Vini Vidi Vici","Arrakis Assassins"]],"matches":[
+{"date":"2026-12-26","title":"TRIBES.","url":"../events/tribes/","ties":[["Open tie 1","Meatonn Paddlers","Vikings"],["Open tie 2","Warriors","Dire Wolves"],["Open tie 3","Meatonn Paddlers","Warriors"],["Open tie 4","Vikings","Dire Wolves"],["Open tie 5","Meatonn Paddlers","Dire Wolves"],["Open tie 6","Vikings","Warriors"],["Intermediate tie 1","Sporting Titans","Arrakis Assassins"],["Intermediate tie 2","Royal Rebels","Vini Vidi Vici"],["Intermediate tie 3","Meatonn Budding Paddlers","Arrakis Assassins"],["Intermediate tie 4","Sporting Titans","Royal Rebels"],["Intermediate tie 5","Meatonn Budding Paddlers","Vini Vidi Vici"],["Intermediate tie 6","Royal Rebels","Arrakis Assassins"],["Intermediate tie 7","Meatonn Budding Paddlers","Royal Rebels"],["Intermediate tie 8","Sporting Titans","Vini Vidi Vici"],["Intermediate tie 9","Meatonn Budding Paddlers","Sporting Titans"],["Intermediate tie 10","Vini Vidi Vici","Arrakis Assassins"],["Intermediate Final","Meatonn Budding Paddlers","Arrakis Assassins"]],"matches":[
 [0,["p282","p272"],["p2","p105"],[[11,6]]],
 [0,["p74","p272"],["p5","p42"],[[9,11]]],
 [0,["p282","p3"],["p2","p6"],[[6,11]]],
@@ -2382,6 +2382,8 @@
 [14,["p37","p45"],["p80","p93"],[[13,11]]],
 [15,["p228","p176"],["p164","p96"],[[11,7]]],
 [15,["p241","p231"],["p157","p281"],[[10,12]]],
-[15,["p229","p99"],["p158","p180"],[[5,11]]]
+[15,["p229","p99"],["p158","p180"],[[5,11]]],
+[16,["p37","p45"],["p158","p180"],[[11,2]]],
+[16,["p243","p166"],["p157","p281"],[[11,7]]]
 ]}
 ]}
