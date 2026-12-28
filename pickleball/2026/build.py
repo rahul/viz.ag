@@ -2,8 +2,9 @@
 """Builds the season page, the all-time player pages (../players/), the list of events (../events/) and every event page.  Run: python3 pickleball/2026/build.py
 data.json   players as "first|last" or "first|last|full name", then results (add an event, one match per line: [category or tie number, side A, side B, [[a,b],...]])
 config.json names, index settings, minimum matches and which theme goes where
+slugs.json  every player address ever used, so old links keep working after a name change (written by this script)
 themes.css  colours, one line per look      site.css  layout, uses only the theme colours"""
-import json,math,html,itertools,collections as C
+import json,math,html,re,unicodedata,itertools,collections as C
 from pathlib import Path
 HERE=Path(__file__).parent;EV=HERE.parent/'events';PL=HERE.parent/'players'
 D=json.loads((HERE/'data.json').read_text());F=json.loads((HERE/'config.json').read_text())
@@ -18,8 +19,15 @@ def sized():
         n=len(v[0]+v[1]);out[p]='|'.join(v+['x' if c[cut(v)]>1 else 's' if n<14 or len(v[1])<2 else 'm' if n<19 else 'l'])
     return out
 NM=sized();N={p:' '.join(v.split('|')[:2]).strip() for p,v in NM.items()}
+def slugs():
+    f=HERE/'slugs.json';S=json.loads(f.read_text()) if f.exists() else {};now={}
+    for p in Q:
+        b=re.sub('[^a-z0-9]+','-',unicodedata.normalize('NFKD',N[p]).encode('ascii','ignore').decode().lower()).strip('-') or p
+        s=next(s for s in itertools.chain([b],(f'{b}-{i}' for i in itertools.count(2))) if S.get(s,p)==p or S[s] not in Q);S[s]=p;now[p]=s
+    f.write_text(json.dumps(S,indent=0,sort_keys=True)+'\n');return S,now
+SLUGS,SL=slugs();NM={p:f'{v}|{SL[p]}' for p,v in NM.items()}  # first|last|full|size|address
 def tag(p):
-    g,f,_,k=NM[p].split('|');return f'<span>{e(g)}</span>'+(f' <small><i>{e(f)}</i><b>{e(f.split()[-1][0])}.</b></small>' if f else '')
+    g,f=NM[p].split('|')[:2];return f'<span>{e(g)}</span>'+(f' <small><i>{e(f)}</i><b>{e(f.split()[-1][0])}.</b></small>' if f else '')
 url=lambda v:v.get('url') or f'../events/{v["date"]}/index.html'  # an event with its own page sets "url"
 won=lambda g:sum(a>b for a,b in g)>sum(a<b for a,b in g)
 
@@ -59,7 +67,7 @@ def page(path,up,title,sub,body,th,nav=''):
 {body}
 </main></body></html>
 ''')
-link=lambda p,up:f'<a class="p {NM[p][-1]}" href="{up}player.html#{p}">{tag(p)}</a>'
+link=lambda p,up:f'<a class="p {NM[p].split("|")[3]}" href="{up}{SL[p]}/">{tag(p)}</a>'
 class Raw(str):pass
 cell=lambda c:c if isinstance(c,Raw) else e(str(c))
 table=lambda head,rows,top=0:'<div class="sc"><table><tr>'+''.join(f'<th>{h}</th>' for h in head)+'</tr>'+''.join(f'<tr{" class=q" if i<top else ""}><td>{i+1}</td>'+''.join(f'<td>{cell(c)}</td>' for c in r)+'</tr>' for i,r in enumerate(rows))+'</table></div>'
@@ -139,7 +147,7 @@ def season():
     for a,b in L:print(f'{a}: {b}')
     print({k:[[N[x[0]],*x[1:]] for x in v[:5]] for k,v in boards.items()});print({m:cnt[m] for m in mo})
 def players():
-    """../players/: all-time ratings, and player.html, which reads history.json (every match with each player's index afterwards)."""
+    """../players/: all-time ratings, and a page for each player, which reads history.json (every match with each player's index afterwards)."""
     log=both();n={p for l in log for p in l[1][1]+l[1][2]};at={v['date']:i for i,v in enumerate(E)}
     J=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':'))
     boards={'Doubles':board(E,MIN['doubles'],2),'Singles':board(E,MIN['singles'],1)}
@@ -150,9 +158,15 @@ def players():
     nav=f'<nav><a href="../2026/index.html">Season {F["season"]}</a><a href="../events/index.html">All events</a></nav>'
     page(PL/'index.html','../2026/','All-time ratings',F['club'],body,theme(),nav)
     (PL/'history.json').write_text('{"n":'+J(NM)+',"a":'+J({p:[LV[level(p)][1],been(p)] for p in sorted(n)})+',"e":'+J([[v['date'],v['title'],url(v)] for v in E])+',"m":[\n'+',\n'.join(J([at[ev['date']],m[1],m[2],m[3],[af[p] for p in m[1]+m[2]]]) for ev,m,_,_,_,af in log)+'\n]}')
-    page(PL/'player.html','../2026/','Player history',F['club'],'<div id="o"><p class="n">Loading matches...</p></div><script>const X='+J({'s':X['short'],'b':X['start'],'g':X['strong'],'d':ACT['days'],'l':ACT['lines'],'c':F['confidence']})+'</script><script src="../2026/names.js"></script><script src="../2026/player.js"></script>',theme(),nav.replace('<nav>','<nav><a href="index.html">All-time ratings</a>'))
-    # old player links keep working
-    (HERE/'player.html').write_text('<!DOCTYPE html><meta charset="utf-8"><title>Player history</title><script>location.replace("../players/player.html"+location.hash)</script><p><a href="../players/index.html">All-time ratings</a></p>\n')
+    X2=J({'s':X['short'],'b':X['start'],'g':X['strong'],'d':ACT['days'],'l':ACT['lines'],'c':F['confidence']});back=nav.replace('href="../','href="../../').replace('<nav>','<nav><a href="../index.html">All-time ratings</a>')
+    for p in Q:
+        if p in n:page(PL/SL[p]/'index.html','../../2026/',(Q[p].split('|')+['',''])[2] or N[p],F['club'],f'<div id="o"><p class="n">Loading matches...</p></div><script>const P="{p}",X={X2}</script><script src="../../2026/names.js"></script><script src="../../2026/player.js"></script>',theme(),back)
+    # old links keep working: earlier addresses after a name change, and player.html#p12
+    go=lambda to:f'<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url={to}"><title>Moved</title><p><a href="{to}">This page has moved</a></p>\n'
+    for s,p in SLUGS.items():
+        if SL.get(p)!=s:(PL/s).mkdir(exist_ok=True);(PL/s/'index.html').write_text(go(f'../{SL[p]}/' if p in SL else '../'))
+    (PL/'player.html').write_text('<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Moved</title><script>const S='+J(SL)+';location.replace((S[location.hash.slice(1)]||".")+"/")</script><p><a href="index.html">All-time ratings</a></p>\n')
+    (HERE/'player.html').write_text('<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Moved</title><script>location.replace("../players/player.html"+location.hash)</script><p><a href="../players/index.html">All-time ratings</a></p>\n')
 def events():
     """../events/index.html: every event, newest first, by month."""
     out=''
