@@ -2,13 +2,14 @@
 """Builds the season page, the all-time player pages (../players/), the list of events (../events/) and every event page.  Run: python3 pickleball/2026/build.py
 data.json   players as "first|last" or "first|last|full name", then results (add an event, one match per line: [category or tie number, side A, side B, [[a,b],...]])
 config.json names, index settings, minimum matches and which theme goes where
+start.json  starting index of players who do not start at the usual one ("start" in config.json)
 slugs.json  every player address ever used, so old links keep working after a name change (written by this script)
 themes.css  colours, one line per look      site.css  layout, uses only the theme colours"""
 import json,math,html,re,unicodedata,itertools,collections as C
 from pathlib import Path
 HERE=Path(__file__).parent;EV=HERE.parent/'events';PL=HERE.parent/'players'
 D=json.loads((HERE/'data.json').read_text());F=json.loads((HERE/'config.json').read_text())
-Q,E,X,MIN=D['players'],D['events'],F['index'],F['min_matches'];e=html.escape
+START=json.loads((HERE/'start.json').read_text());Q,E,X,MIN=D['players'],D['events'],F['index'],F['min_matches'];e=html.escape
 MON='January February March April May June July August September October November December'.split()
 day=lambda d:f'{int(d[8:])} {MON[int(d[5:7])-1]}'
 def sized():
@@ -33,7 +34,7 @@ won=lambda g:sum(a>b for a,b in g)>sum(a<b for a,b in g)
 
 def index(events,only):
     """Third Shot Index for doubles (only=2) or singles (only=1), which are rated separately. Returns index, matches, wins, and each match's pre-match view."""
-    R=C.defaultdict(lambda:float(X['start']));n=C.Counter();w=C.Counter();log=[]
+    R={p:float(START.get(p,X['start'])) for p in Q};n=C.Counter();w=C.Counter();log=[]
     for ev in events:
         for m in ev['matches']:
             _,A,B,g=m
@@ -110,7 +111,7 @@ def event(i):
     lk=lambda j,t:f'<a href="../../2026/{url(E[j])}">{t}</a>' if 0<=j<len(E) else ''
     page(EV/d/'index.html','../../2026/',ev['title'],f'{day(d)} {d[:4]}',kpi(*k)+'<div class="cols">'+out+'</div>',theme(d),f'<nav class="bc" aria-label="Breadcrumb"><a href="../index.html">Events</a><a href="../index.html#{d[:7]}">{MON[int(d[5:7])-1]} {d[:4]}</a><span aria-current="page">{e(ev["title"])}</span></nav><nav aria-label="More"><a href="../../2026/index.html">Season {F["season"]}</a>{lk(i-1,"Previous")}{lk(i+1,"Next")}</nav>')
 
-HOW=f'''<section><h2>How the {X["name"]} works</h2><ul><li>Singles and doubles are rated separately.</li><li>Everyone starts at {X["start"]}.</li><li>Before each match, both sides get an expected result from their {X["short"]}. Do better than expected and you go up. Do worse and you go down.</li><li>Each result counts {100*X["win_weight"]:.0f}% for the win and {100-100*X["win_weight"]:.0f}% for the score margin, so 15-3 counts more than 15-13.</li><li>In doubles, a pair's strength is the average of the two partners.</li><li>New players move quickly. Regulars settle down.</li></ul></section>'''
+HOW=f'''<section><h2>How the {X["name"]} works</h2><ul><li>Singles and doubles are rated separately.</li><li>Players start at {", ".join(map(str,sorted({X["start"],*START.values()})[:-1]))} or {max(START.values())}, depending on their level when they joined.</li><li>Before each match, both sides get an expected result from their {X["short"]}. Do better than expected and you go up. Do worse and you go down.</li><li>Each result counts {100*X["win_weight"]:.0f}% for the win and {100-100*X["win_weight"]:.0f}% for the score margin, so 15-3 counts more than 15-13.</li><li>In doubles, a pair's strength is the average of the two partners.</li><li>New players move quickly. Regulars settle down.</li></ul></section>'''
 LV=ACT['levels'];LAST='The date under each '+X['short']+' is the last match it is based on. Activity counts how many of the club\'s last '+str(ACT['days'])+' match days a player came to: '+', '.join(f'{t.lower()} {k}'+('+' if i==0 else f'-{LV[i-1][0]-1}' if LV[i-1][0]-1>k else '') for i,(k,t) in enumerate(LV))+'. Inactive players are dimmed.'
 def boardjs(b,up): return f'<script src="{up}names.js"></script><script>const D={json.dumps({"n":NM,"s":X["short"],"a":[t for _,t in LV],"b":b},separators=(",",":"),ensure_ascii=False)}</script><script src="{up}board.js"></script>'
 def season():
@@ -158,9 +159,9 @@ def players():
     nav=f'<nav><a href="../2026/index.html">Season {F["season"]}</a><a href="../events/index.html">All events</a></nav>'
     page(PL/'index.html','../2026/','All-time ratings',F['club'],body,theme(),nav)
     (PL/'history.json').write_text('{"n":'+J(NM)+',"a":'+J({p:[LV[level(p)][1],been(p)] for p in sorted(n)})+',"e":'+J([[v['date'],v['title'],url(v)] for v in E])+',"m":[\n'+',\n'.join(J([at[ev['date']],m[1],m[2],m[3],[af[p] for p in m[1]+m[2]]]) for ev,m,_,_,_,af in log)+'\n]}')
-    X2=J({'s':X['short'],'b':X['start'],'g':X['strong'],'d':ACT['days'],'l':ACT['lines'],'c':F['confidence']});back=nav.replace('href="../','href="../../').replace('<nav>','<nav><a href="../index.html">All-time ratings</a>')
+    X2=J({'s':X['short'],'g':X['strong'],'d':ACT['days'],'l':ACT['lines'],'c':F['confidence']});back=nav.replace('href="../','href="../../').replace('<nav>','<nav><a href="../index.html">All-time ratings</a>')
     for p in Q:
-        if p in n:page(PL/SL[p]/'index.html','../../2026/',(Q[p].split('|')+['',''])[2] or N[p],F['club'],f'<div id="o"><p class="n">Loading matches...</p></div><script>const P="{p}",X={X2}</script><script src="../../2026/names.js"></script><script src="../../2026/player.js"></script>',theme(),back)
+        if p in n:page(PL/SL[p]/'index.html','../../2026/',(Q[p].split('|')+['',''])[2] or N[p],F['club'],f'<div id="o"><p class="n">Loading matches...</p></div><script>const P="{p}",X={X2};X.b={START.get(p,X["start"])}</script><script src="../../2026/names.js"></script><script src="../../2026/player.js"></script>',theme(),back)
     # old links keep working: earlier addresses after a name change, and player.html#p12
     go=lambda to:f'<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url={to}"><title>Moved</title><p><a href="{to}">This page has moved</a></p>\n'
     for s,p in SLUGS.items():
