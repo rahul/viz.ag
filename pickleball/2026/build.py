@@ -146,7 +146,7 @@ def players():
     nav=f'<nav><a href="../2026/index.html">Season {F["season"]}</a></nav>'
     page(PL/'index.html','../2026/','All-time ratings',F['club'],body,theme(),nav)
     (PL/'history.json').write_text('{"n":'+J(NM)+',"a":'+J({p:[LV[level(p)][1],been(p)] for p in sorted(n)})+',"e":'+J([[v['date'],v['title'],url(v)] for v in E])+',"m":[\n'+',\n'.join(J([at[ev['date']],m[1],m[2],m[3],[af[p] for p in m[1]+m[2]]]) for ev,m,_,_,_,af in log)+'\n]}')
-    page(PL/'player.html','../2026/','Player history',F['club'],'<div id="o"><p class="n">Loading matches...</p></div><script>const X='+J({'s':X['short'],'b':X['start'],'g':X['strong'],'d':ACT['days'],'v':F['advanced']})+'</script><script src="../2026/names.js"></script><script src="../2026/player.js"></script>',theme(),nav.replace('<nav>','<nav><a href="index.html">All-time ratings</a>'))
+    page(PL/'player.html','../2026/','Player history',F['club'],'<div id="o"><p class="n">Loading matches...</p></div><script>const X='+J({'s':X['short'],'b':X['start'],'g':X['strong'],'d':ACT['days'],'c':F['confidence']})+'</script><script src="../2026/names.js"></script><script src="../2026/player.js"></script>',theme(),nav.replace('<nav>','<nav><a href="index.html">All-time ratings</a>'))
     # old player links keep working
     (HERE/'player.html').write_text('<!DOCTYPE html><meta charset="utf-8"><title>Player history</title><script>location.replace("../players/player.html"+location.hash)</script><p><a href="../players/index.html">All-time ratings</a></p>\n')
 players()
