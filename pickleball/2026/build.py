@@ -42,10 +42,13 @@ def index(events,only):
 def board(events,least,only,count=None):
     R,n,w,log=index(events,only);last={p:l[0]['date'] for l in log for p in l[1][1]+l[1][2]}
     if count:_,n,w,_=index(count,only)
-    return [[p,round(R[p]),n[p],w[p]]+([] if count else [last[p]]) for p in sorted((p for p in n if n[p]>=least),key=lambda p:-R[p])]
+    return [[p,round(R[p]),n[p],w[p]]+([] if count else [last[p],level(p)]) for p in sorted((p for p in n if n[p]>=least),key=lambda p:-R[p])]
 def both():
     """Every match in order, each with its own format's ratings."""
     s={id(l[1]):l for f in(1,2) for l in index(E,f)[3]};return [s[id(m)] for ev in E for m in ev['matches']]
+ACT=F['activity'];RECENT=[{p for m in v['matches'] for p in m[1]+m[2]} for v in E[-ACT['days']:]]
+been=lambda p:sum(p in s for s in RECENT)  # how many of the club's latest match days
+level=lambda p:next(i for i,(k,_) in enumerate(ACT['levels']) if been(p)>=k)
 def theme(d=None): return F['event_themes'].get(d) or (d and F['month_themes'].get(d[:7])) or F['theme']
 def page(path,up,title,sub,body,th,nav=''):
     path.parent.mkdir(parents=True,exist_ok=True)
@@ -100,8 +103,8 @@ def event(i):
     page(EV/d/'index.html','../../2026/',ev['title'],f'{day(d)} {d[:4]}',kpi(*k)+'<div class="cols">'+out+'</div>',theme(d),f'<nav><a href="../../2026/index.html">Season {F["season"]}</a>{lk(i-1,"Previous")}{lk(i+1,"Next")}</nav>')
 
 HOW=f'''<section><h2>How the {X["name"]} works</h2><ul><li>Singles and doubles are rated separately.</li><li>Everyone starts at {X["start"]}.</li><li>Before each match, both sides get an expected result from their {X["short"]}. Do better than expected and you go up. Do worse and you go down.</li><li>Each result counts {100*X["win_weight"]:.0f}% for the win and {100-100*X["win_weight"]:.0f}% for the score margin, so 15-3 counts more than 15-13.</li><li>In doubles, a pair's strength is the average of the two partners.</li><li>New players move quickly. Regulars settle down.</li></ul></section>'''
-LAST='The date under each '+X['short']+' is the last match it is based on. It fades after 60 days.'
-def boardjs(b,up): return f'<script src="{up}names.js"></script><script>const D={json.dumps({"n":NM,"s":X["short"],"b":b},separators=(",",":"),ensure_ascii=False)}</script><script src="{up}board.js"></script>'
+LV=ACT['levels'];LAST='The date under each '+X['short']+' is the last match it is based on. Activity counts how many of the club\'s last '+str(ACT['days'])+' match days a player came to: '+', '.join(f'{t.lower()} {k}'+('+' if i==0 else f'-{LV[i-1][0]-1}' if LV[i-1][0]-1>k else '') for i,(k,t) in enumerate(LV))+'.'
+def boardjs(b,up): return f'<script src="{up}names.js"></script><script>const D={json.dumps({"n":NM,"s":X["short"],"a":[t for _,t in LV],"b":b},separators=(",",":"),ensure_ascii=False)}</script><script src="{up}board.js"></script>'
 def season():
     log=both();n=C.Counter(p for l in log for p in l[1][1]+l[1][2]);w=C.Counter(p for l in log for p in l[1][1 if l[3] else 2]);seq=C.defaultdict(list);days=C.defaultdict(set);pair=C.defaultdict(lambda:[0,0]);riv=C.defaultdict(lambda:[0,0])
     for ev,(_,A,B,g),x,win,*_ in log:
@@ -142,8 +145,8 @@ def players():
 {HOW}</div>'''+boardjs({'y':boards},'../2026/')
     nav=f'<nav><a href="../2026/index.html">Season {F["season"]}</a></nav>'
     page(PL/'index.html','../2026/','All-time ratings',F['club'],body,theme(),nav)
-    (PL/'history.json').write_text('{"n":'+J(NM)+',"e":'+J([[v['date'],v['title'],url(v)] for v in E])+',"m":[\n'+',\n'.join(J([at[ev['date']],m[1],m[2],m[3],[af[p] for p in m[1]+m[2]]]) for ev,m,_,_,_,af in log)+'\n]}')
-    page(PL/'player.html','../2026/','Player history',F['club'],'<div id="o"><p class="n">Loading matches...</p></div><script>const X='+J({'s':X['short'],'b':X['start'],'g':X['strong']})+'</script><script src="../2026/names.js"></script><script src="../2026/player.js"></script>',theme(),nav.replace('<nav>','<nav><a href="index.html">All-time ratings</a>'))
+    (PL/'history.json').write_text('{"n":'+J(NM)+',"a":'+J({p:[LV[level(p)][1],been(p)] for p in sorted(n)})+',"e":'+J([[v['date'],v['title'],url(v)] for v in E])+',"m":[\n'+',\n'.join(J([at[ev['date']],m[1],m[2],m[3],[af[p] for p in m[1]+m[2]]]) for ev,m,_,_,_,af in log)+'\n]}')
+    page(PL/'player.html','../2026/','Player history',F['club'],'<div id="o"><p class="n">Loading matches...</p></div><script>const X='+J({'s':X['short'],'b':X['start'],'g':X['strong'],'d':ACT['days']})+'</script><script src="../2026/names.js"></script><script src="../2026/player.js"></script>',theme(),nav.replace('<nav>','<nav><a href="index.html">All-time ratings</a>'))
     # old player links keep working
     (HERE/'player.html').write_text('<!DOCTYPE html><meta charset="utf-8"><title>Player history</title><script>location.replace("../players/player.html"+location.hash)</script><p><a href="../players/index.html">All-time ratings</a></p>\n')
 players()
