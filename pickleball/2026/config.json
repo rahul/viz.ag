@@ -5,6 +5,7 @@
 "confidence":[[20,"High"],[10,"Medium"],[0,"Low"]],
 "min_matches":{"doubles":20,"singles":10,"month":8,"month_singles":5},
 "activity":{"days":10,"levels":[[6,"Active"],[2,"Occasional"],[0,"Inactive"]]},
+"instagram":"https://www.instagram.com/stories/vizag.pickleball.club/",
 "theme":"club",
 "month_themes":{},
 "event_themes":{}
