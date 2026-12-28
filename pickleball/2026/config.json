@@ -1,0 +1,10 @@
+{
+"season":"2026",
+"club":"Vizag Pickleball Club",
+"index":{"name":"Third Shot Index","short":"TSI","start":1000,"k_new":160,"k_regular":24,"settle":40,"win_weight":0.3},
+"min_matches":{"year":20,"month":8,"doubles":20,"singles":10},
+"theme":"club",
+"month_themes":{},
+"event_themes":{},
+"extra_events":[{"date":"2026-12-26","title":"TRIBES.","url":"../events/tribes/","note":"66 matches, 9 teams"}]
+}

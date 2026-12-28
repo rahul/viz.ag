@@ -1,0 +1,5 @@
+/* One line per look. To add one: copy a line, rename it, change the colours, then name it in config.json. */
+/* bg page | panel cards | line borders | ink text | dim quiet text | accent headings and leaders | on text on accent | hi top-3 rows */
+[data-theme=club]{--bg:#001d42;--panel:#00204a;--line:#3d5a80;--ink:#fff;--dim:#c9d8ec;--accent:#ffe100;--on:#001d42;--hi:#0a3a78;--font:Montserrat}
+[data-theme=womens-day]{--bg:#3a0a3f;--panel:#480f4e;--line:#8a4d90;--ink:#fff;--dim:#f0d3f2;--accent:#ffb8dc;--on:#3a0a3f;--hi:#6b1f73;--font:Montserrat}
+[data-theme=new-year]{--bg:#111;--panel:#1b1b1b;--line:#4a4a4a;--ink:#fff;--dim:#cfcfcf;--accent:#ffcf5c;--on:#111;--hi:#33290f;--font:Montserrat}
