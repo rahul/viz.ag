@@ -40,9 +40,9 @@ def index(events,only=None):
             for p in(A if win else B):w[p]+=1
     return R,n,w,log
 def board(events,least,only=None,count=None):
-    R,n,w,_=index(events,only)
+    R,n,w,log=index(events,only);last={p:l[0]['date'] for l in log for p in l[1][1]+l[1][2]}
     if count:_,n,w,_=index(count,only)
-    return [[p,round(R[p]),n[p],w[p]] for p in sorted((p for p in n if n[p]>=least),key=lambda p:-R[p])]
+    return [[p,round(R[p]),n[p],w[p]]+([] if count else [last[p]]) for p in sorted((p for p in n if n[p]>=least),key=lambda p:-R[p])]
 def theme(d=None): return F['event_themes'].get(d) or (d and F['month_themes'].get(d[:7])) or F['theme']
 def page(path,up,title,sub,body,th,nav=''):
     path.parent.mkdir(parents=True,exist_ok=True)
@@ -116,13 +116,13 @@ def season():
     months={MON[int(m[5:])-1]:board([v for v in E if v['date'][:7]<=m],MIN['month'],None,[v for v in E if v['date'][:7]==m]) for m in reversed(mo)}
     opt=lambda o:''.join(f'<option>{k}</option>' for k in o)
     ex=[(v['date'],v['title'],url(v),f'{len(v["matches"])} matches') for v in E]
-    body=kpi((f'{M:,}','matches'),(len(n),'players'),(len(E),'match days'),(len(big['matches']),f'matches on the busiest day, {day(big["date"])}'))+f'''<div class="cols"><section><h2>{F["season"]} leaderboard</h2><select id="y" aria-label="Match type">{opt(boards)}</select><div id="yt"></div><p class="n">Minimum {MIN["year"]} matches, or {MIN["singles"]} for singles.</p></section>
+    body=kpi((f'{M:,}','matches'),(len(n),'players'),(len(E),'match days'),(len(big['matches']),f'matches on the busiest day, {day(big["date"])}'))+f'''<div class="cols"><section><h2>{F["season"]} leaderboard</h2><select id="y" aria-label="Match type">{opt(boards)}</select><div id="yt"></div><p class="n">Minimum {MIN["year"]} matches, or {MIN["singles"]} for singles. The date under each {X["short"]} is the last match it is based on. It fades after 60 days.</p></section>
 <section><h2>Monthly leaderboard</h2><select id="m" aria-label="Month">{opt(months)}</select><div id="mt"></div><p class="n">{X["short"]} at the end of the month. Matches and wins are for that month only. Minimum {MIN["month"]} matches.</p></section>
 <section><h2>Highlights</h2><ul>{"".join(f"<li><b>{a}:</b> {e(b)}</li>" for a,b in L)}</ul></section>
 <section><h2>Events</h2>{"".join(f'<a class="e" href="{u}"><span>{e(t)}</span><small>{day(d)}<br>{e(z)}</small></a>' for d,t,u,z in sorted(ex,reverse=True))}</section>
 <section><h2>How the {X["name"]} works</h2><ul><li>Everyone starts at {X["start"]}.</li><li>Before each match, both sides get an expected result from their {X["short"]}. Do better than expected and you go up. Do worse and you go down.</li><li>Each result counts {100*X["win_weight"]:.0f}% for the win and {100-100*X["win_weight"]:.0f}% for the score margin, so 15-3 counts more than 15-13.</li><li>In doubles, a pair's strength is the average of the two partners.</li><li>New players move quickly. Regulars settle down.</li></ul></section></div>
-<script src="names.js"></script><script>const D={json.dumps({"n":NM,"y":boards,"m":months},separators=(",",":"),ensure_ascii=False)};
-for(const k of ['y','m']){{const s=document.getElementById(k),o=document.getElementById(k+'t');let all=0;const draw=()=>{{const r=D[k][s.value];o.innerHTML='<div class="sc"><table><tr><th>#</th><th>Player</th><th>{X["short"]}</th><th>Played</th><th>Won</th><th>Win%</th></tr>'+r.slice(0,all?999:20).map((x,i)=>`<tr${{i<3?' class="q"':''}}><td>${{i+1}}</td><td>${{plink(x[0],D.n[x[0]],'player.html')}}</td><td>${{x[1]}}</td><td>${{x[2]}}</td><td>${{x[3]}}</td><td>${{Math.round(100*x[3]/x[2])}}</td></tr>`).join('')+'</table></div>'+(r.length>20&&!all?`<details><summary>Show all ${{r.length}} players</summary></details>`:'');const d=o.querySelector('details');if(d)d.ontoggle=()=>{{all=1;draw()}}}};s.onchange=()=>{{all=0;draw()}};draw()}}</script>'''
+<script src="names.js"></script><script>const D={json.dumps({"n":NM,"y":boards,"m":months},separators=(",",":"),ensure_ascii=False)};const mon='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+for(const k of ['y','m']){{const s=document.getElementById(k),o=document.getElementById(k+'t');let all=0;const draw=()=>{{const r=D[k][s.value];o.innerHTML='<div class="sc"><table><tr><th>#</th><th>Player</th><th>{X["short"]}</th><th>Played</th><th>Won</th><th>Win%</th></tr>'+r.slice(0,all?999:20).map((x,i)=>`<tr${{i<3?' class="q"':''}}><td>${{i+1}}</td><td>${{plink(x[0],D.n[x[0]],'player.html')}}</td><td${{x[4]&&Date.now()-Date.parse(x[4])>5184e6?' class="o"':''}}>${{x[1]}}${{x[4]?`<span class="d">${{+x[4].slice(8)}} ${{mon[x[4].slice(5,7)-1]}}</span>`:''}}</td><td>${{x[2]}}</td><td>${{x[3]}}</td><td>${{Math.round(100*x[3]/x[2])}}</td></tr>`).join('')+'</table></div>'+(r.length>20&&!all?`<details><summary>Show all ${{r.length}} players</summary></details>`:'');const d=o.querySelector('details');if(d)d.ontoggle=()=>{{all=1;draw()}}}};s.onchange=()=>{{all=0;draw()}};draw()}}</script>'''
     page(HERE/'index.html','',f'{F["club"]} {F["season"]}','Season leaderboard, events and highlights',body,theme())
     for a,b in L:print(f'{a}: {b}')
     print({k:[[N[x[0]],*x[1:]] for x in v[:5]] for k,v in boards.items()});print({m:cnt[m] for m in mo})
