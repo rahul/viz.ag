@@ -51,8 +51,11 @@ def index(events,only):
 def board(events,least,only,count=None):
     R,n,w,log=index(events,only);last={p:l[0]['date'] for l in log for p in l[1][1]+l[1][2]}
     rated={p for p in n if n[p]>=MIN['rating']}
-    if count:_,n,w,_=index(count,only)
-    return [[p,round(R[p]),n[p],w[p]]+([] if count else [last[p],level(p)]) for p in sorted((p for p in n if n[p]>=least and p in rated),key=lambda p:-R[p])]
+    # rise: change since the starting level or, for a month (count), since the month began for players who had an index by then
+    if count:
+        R0,n0,_,_=index([v for v in events if v not in count],only);_,n,w,_=index(count,only);rise=lambda p:round(R[p])-round(R0[p]) if n0[p]>=MIN['rating'] else 0
+    else:rise=lambda p:round(R[p])-START.get(p,X['start'])
+    return [[p,round(R[p]),n[p],w[p]]+([0,0] if count else [last[p],level(p)])+[rise(p)] for p in sorted((p for p in n if n[p]>=least and p in rated),key=lambda p:-R[p])]
 def both():
     """Every match in order, each with its own format's ratings."""
     s={id(l[1]):l for f in(1,2) for l in index(E,f)[3]};return [s[id(m)] for ev in E for m in ev['matches']]
@@ -122,6 +125,7 @@ def event(i):
 
 HOW=f'''<section><h2>How the {X["name"]} works</h2><ul><li>Singles and doubles each have their own {X["short"]}.</li><li>Players start at {", ".join(map(str,sorted({X["start"],*START.values()})[:-1]))} or {max(START.values())}, depending on their level when they joined.</li><li>A {X["short"]} shows after {MIN["rating"]} matches in that format.</li><li>Before each match, both sides get an expected result from their {X["short"]}. Do better than expected and you go up. Do worse and you go down.</li><li>Each result counts {100*X["win_weight"]:.0f}% for the win and {100-100*X["win_weight"]:.0f}% for the score margin, so 15-3 counts more than 15-13.</li><li>In doubles, a pair's strength is the average of the two partners.</li><li>New players move quickly. Regulars settle down.</li></ul></section>'''
 LV=ACT['levels'];LAST='The date under each '+X['short']+' is the last match it is based on. Activity counts how many of the club\'s last '+str(ACT['days'])+' match days a player came to: '+', '.join(f'{t.lower()} {k}'+('+' if i==0 else f'-{LV[i-1][0]-1}' if LV[i-1][0]-1>k else '') for i,(k,t) in enumerate(LV))+'. Inactive players are listed at the end without a rank until they are back.'
+RANK=f'<option value="">Highest {X["short"]}</option><option value="1">Trending up</option>'
 def boardjs(b,up): return f'<script src="{up}names.js"></script><script>const D={json.dumps({"n":NM,"s":X["short"],"a":[t for _,t in LV],"b":b},separators=(",",":"),ensure_ascii=False)}</script><script src="{up}board.js"></script>'
 def season():
     log=both();n=C.Counter(p for l in log for p in l[1][1]+l[1][2]);w=C.Counter(p for l in log for p in l[1][1 if l[3] else 2]);seq=C.defaultdict(list);days=C.defaultdict(set);pair=C.defaultdict(lambda:[0,0]);riv=C.defaultdict(lambda:[0,0])
@@ -147,8 +151,8 @@ def season():
     months={MON[int(m[5:])-1]:{'Doubles':month(m,2,MIN['month']),'Singles':month(m,1,MIN['month_singles'])} for m in reversed(mo)}
     opt=lambda o:''.join(f'<option>{k}</option>' for k in o)
     ex=[(v['date'],v['title'],url(v),f'{len(v["matches"])} matches') for v in E]
-    body=kpi((f'{M:,}','matches'),(len(n),'players'),(len(E),'match days'),(len(big['matches']),f'matches on the busiest day, {day(big["date"])}'))+f'''<div class="cols"><section><h2>{F["season"]} leaderboard</h2><select id="y" aria-label="Match type">{opt(boards)}</select><div id="yt"></div><p class="n">Minimum {MIN["doubles"]} doubles matches, or {MIN["singles"]} for singles. {LAST}</p></section>
-<section><h2>Monthly leaderboard</h2><select id="m" aria-label="Month">{opt(months)}</select> <select id="mf" aria-label="Match type">{opt(boards)}</select><div id="mt"></div><p class="n">{X["short"]} at the end of the month. Matches and wins are for that month only. Minimum {MIN["month"]} doubles matches, or {MIN["month_singles"]} for singles.</p></section>
+    body=kpi((f'{M:,}','matches'),(len(n),'players'),(len(E),'match days'),(len(big['matches']),f'matches on the busiest day, {day(big["date"])}'))+f'''<div class="cols"><section><h2>{F["season"]} leaderboard</h2><select id="y" aria-label="Match type">{opt(boards)}</select> <select id="yr" aria-label="Order">{RANK}</select><div id="yt"></div><p class="n">Minimum {MIN["doubles"]} doubles matches, or {MIN["singles"]} for singles. Trending up is the rise since each player's starting level. {LAST}</p></section>
+<section><h2>Monthly leaderboard</h2><select id="m" aria-label="Month">{opt(months)}</select> <select id="mf" aria-label="Match type">{opt(boards)}</select> <select id="mr" aria-label="Order">{RANK}</select><div id="mt"></div><p class="n">{X["short"]} at the end of the month. Matches and wins are for that month only. Minimum {MIN["month"]} doubles matches, or {MIN["month_singles"]} for singles. Trending up is the rise during the month, for players who already had a {X["short"]} when it began.</p></section>
 <section><h2>Highlights</h2><ul>{"".join(f"<li><b>{a}:</b> {e(b)}</li>" for a,b in L)}</ul></section>
 <section><h2>Events</h2>{"".join(f'<a class="e" href="{u}"><span>{e(t)}</span><small>{day(d)}<br>{e(z)}</small></a>' for d,t,u,z in sorted(ex,reverse=True))}</section>
 {HOW}</div>
