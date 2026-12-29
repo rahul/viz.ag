@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Builds the season page, the all-time player pages (../players/), the list of events (../events/) and every event page.  Run: python3 pickleball/2026/build.py
+"""Builds the home page (../index.html), the season page, the all-time player pages (../players/), the list of events (../events/) and every event page.  Run: python3 pickleball/2026/build.py
 data.json   players as "first|last" or "first|last|full name", then results (add an event, one match per line: [category or tie number, side A, side B, [[a,b],...]])
 config.json names, index settings, minimum matches and which theme goes where
 start.json  starting index of players who do not start at the usual one ("start" in config.json)
+stats.js  usage counts (PostHog)      insta.js  sizes Instagram posts, listed in config.json by page: "home" or an event date
 slugs.json  every player address ever used, so old links keep working after a name change (written by this script)
 themes.css  colours, one line per look      site.css  layout, uses only the theme colours"""
 import json,math,html,hashlib,re,unicodedata,itertools,collections as C
@@ -64,10 +65,12 @@ been=lambda p:sum(p in s for s in RECENT)  # how many of the club's latest match
 level=lambda p:next(i for i,(k,_) in enumerate(ACT['levels']) if been(p)>=k)
 def theme(d=None): return F['event_themes'].get(d) or (d and F['month_themes'].get(d[:7])) or F['theme']
 tagv=lambda s:hashlib.md5(s.encode()).hexdigest()[:8]
-VER={f:tagv((HERE/f).read_text()) for f in('themes.css','site.css','names.js','board.js','player.js')}  # added to links, so phones never mix an old script with a new page
+VER={f:tagv((HERE/f).read_text()) for f in('themes.css','site.css','names.js','board.js','player.js','stats.js','insta.js')}  # added to links, so phones never mix an old script with a new page
 def page(path,up,title,sub,body,th,nav='',about=''):
     # about: one line for link previews (WhatsApp, Slack). The preview picture, card.jpg, is drawn by cards.py
-    web='https://viz.ag/pickleball/'+path.parent.relative_to(HERE.parent).as_posix()+'/';about=about or f'{sub}. {F["club"]}.';full=title if F['club'] in title else f'{title} | {F["club"]}'
+    web=('https://viz.ag/pickleball/'+path.parent.relative_to(HERE.parent).as_posix()+'/').replace('/./','/');home=path.parent==HERE.parent
+    if not home:nav=nav.replace('<nav class="bc" aria-label="Breadcrumb">',f'<nav class="bc" aria-label="Breadcrumb"><a href="{up}../index.html">Home</a>') if 'class="bc"' in nav else nav.replace('<nav>',f'<nav><a href="{up}../index.html">Home</a>',1)
+    about=about or f'{sub}. {F["club"]}.';full=title if F['club'] in title else f'{title} | {F["club"]}'
     body=re.sub(r'src="([./0-9]*)(\w+\.js)"',lambda m:f'src="{m[1]}{m[2]}?v={VER[m[2]]}"',body)
     path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text(f'''<!DOCTYPE html>
@@ -76,9 +79,9 @@ def page(path,up,title,sub,body,th,nav='',about=''):
 <meta property="og:type" content="website"><meta property="og:site_name" content="{e(F['club'])}"><meta property="og:url" content="{web}"><meta property="og:title" content="{e(full)}"><meta property="og:description" content="{e(about)}">
 <meta property="og:image" content="{web}card.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,600;0,700;0,800;1,900&display=swap">
-<link rel="stylesheet" href="{up}themes.css?v={VER["themes.css"]}"><link rel="stylesheet" href="{up}site.css?v={VER["site.css"]}"></head><body><main>{nav}<header><h1>{e(title)}</h1><p>{e(sub)}</p></header>
+<link rel="stylesheet" href="{up}themes.css?v={VER["themes.css"]}"><link rel="stylesheet" href="{up}site.css?v={VER["site.css"]}"></head><body><main>{nav}<header{' class="hero"' if home else ''}>{f'<img src="events/tribes/logo.png" width="84" height="84" alt="">' if home else ''}<div><h1>{e(title)}</h1><p>{e(sub)}</p></div></header>
 {body}
-</main></body></html>
+</main><footer class="stats">We count visits and taps, without names, to improve this site. <a href="?stats=off">Don't count me</a></footer><script defer src="{up}stats.js?v={VER["stats.js"]}"></script></body></html>
 ''')
 link=lambda p,up:f'<a class="p {NM[p].split("|")[3]}" href="{up}{SL[p]}/">{tag(p)}</a>'
 class Raw(str):pass
@@ -90,6 +93,9 @@ def game(m):
     return f'<div class="g"><span{" class=w" if w else ""}>{names(A)}</span><b>{", ".join(f"{a}-{b}" for a,b in g)}</b><span{"" if w else " class=w"}>{names(B)}</span></div>'
 kpi=lambda *k:'<div class="k">'+''.join(f'<div><b>{e(str(a))}</b><span>{e(b)}</span></div>' for a,b in k)+'</div>'
 
+def insta(key):
+    P=[u.split('?')[0].rstrip('/')+'/embed/' for u in F['instagram_posts'].get(key,[])]
+    return '<section><h2>On Instagram</h2>'+''.join(f'<iframe class="ig" src="{e(u)}" loading="lazy" title="Instagram post" scrolling="no" allowfullscreen></iframe>' for u in P)+'<script src="../2026/insta.js"></script></section>' if P else ''
 def event(i):
     ev=E[i];M=ev['matches'];d=ev['date'];S=C.defaultdict(lambda:[0,0,0]);pr=C.defaultdict(lambda:[0,0,0]);mates=C.defaultdict(set)
     for _,A,B,g in M:
@@ -121,7 +127,7 @@ def event(i):
         for c,G in itertools.groupby(M,key=lambda m:m[0]):
             G=list(G);out+=f'<section><h2>{e(c or "Results")}<small>{len(G)} matches</small></h2>{"".join(map(game,G[:12]))}'+(f'<details><summary>Show the other {len(G)-12}</summary>{"".join(map(game,G[12:]))}</details>' if len(G)>12 else '')+'</section>'
     lk=lambda j,t:f'<a href="../../2026/{url(E[j])}">{t}</a>' if 0<=j<len(E) else ''
-    page(EV/d/'index.html','../../2026/',ev['title'],f'{day(d)} {d[:4]}',kpi(*k)+'<div class="cols">'+out+'</div>',theme(d),f'<nav class="bc" aria-label="Breadcrumb"><a href="../index.html">Events</a><a href="../index.html#{d[:7]}">{MON[int(d[5:7])-1]} {d[:4]}</a><span aria-current="page">{e(ev["title"])}</span></nav><nav aria-label="More"><a href="../../2026/index.html">Season {F["season"]}</a>{lk(i-1,"Previous")}{lk(i+1,"Next")}</nav>',f'{day(d)} {d[:4]}: {len(M)} matches, {len(S)} players. See the scores and standings.')
+    page(EV/d/'index.html','../../2026/',ev['title'],f'{day(d)} {d[:4]}',kpi(*k)+'<div class="cols">'+out+insta(d).replace('../2026/','../../2026/')+'</div>',theme(d),f'<nav class="bc" aria-label="Breadcrumb"><a href="../index.html">Events</a><a href="../index.html#{d[:7]}">{MON[int(d[5:7])-1]} {d[:4]}</a><span aria-current="page">{e(ev["title"])}</span></nav><nav aria-label="More"><a href="../../2026/index.html">Season {F["season"]}</a>{lk(i-1,"Previous")}{lk(i+1,"Next")}</nav>',f'{day(d)} {d[:4]}: {len(M)} matches, {len(S)} players. See the scores and standings.')
 
 HOW=f'''<section><h2>How the {X["name"]} works</h2><ul><li>Singles and doubles each have their own {X["short"]}.</li><li>Players start at {", ".join(map(str,sorted({X["start"],*START.values()})[:-1]))} or {max(START.values())}, depending on their level when they joined.</li><li>A {X["short"]} shows after {MIN["rating"]} matches in that format.</li><li>Before each match, both sides get an expected result from their {X["short"]}. Do better than expected and you go up. Do worse and you go down.</li><li>Each result counts {100*X["win_weight"]:.0f}% for the win and {100-100*X["win_weight"]:.0f}% for the score margin, so 15-3 counts more than 15-13.</li><li>In doubles, a pair's strength is the average of the two partners.</li><li>New players move quickly. Regulars settle down.</li></ul></section>'''
 LV=ACT['levels'];LAST='The date under each '+X['short']+' is the last match it is based on. Activity counts how many of the club\'s last '+str(ACT['days'])+' match days a player came to: '+', '.join(f'{t.lower()} {k}'+('+' if i==0 else f'-{LV[i-1][0]-1}' if LV[i-1][0]-1>k else '') for i,(k,t) in enumerate(LV))+'. Inactive players are listed at the end without a rank until they are back.'
@@ -191,7 +197,27 @@ def events():
     for m,G in itertools.groupby(sorted(E,key=lambda v:v['date'],reverse=True),key=lambda v:v['date'][:7]):
         G=list(G);out+=f'<section id="{m}"><h2>{MON[int(m[5:])-1]} {m[:4]}<small>{len(G)} event{"s" if len(G)>1 else ""}</small></h2>'+''.join(f'<a class="e" href="{url(v)}"><span>{e(v["title"])}</span><small>{day(v["date"])}<br>{len(v["matches"])} matches, {len({p for x in v["matches"] for p in x[1]+x[2]})} players</small></a>' for v in G)+'</section>'
     page(EV/'index.html','../2026/','All events',F['club'],kpi((len(E),'match days'),(f'{sum(len(v["matches"]) for v in E):,}','matches'))+f'<div class="cols">{out}</div>',theme(),f'<nav><a href="../players/index.html">All-time leaderboard</a><a href="../2026/index.html">Season {F["season"]}</a><a href="{F["instagram"]}">Instagram</a></nav>',f'Scores and standings from {len(E)} match days.')
+def home():
+    """../index.html: the club's front page. The big event card and Instagram posts come from config.json."""
+    S={f:season_rows(f) for f in(2,)};T=F['feature'];n={p for v in E for m in v['matches'] for p in m[1]+m[2]};up='players/'
+    row=lambda i,p,v,s:f'<tr{" class=q" if i<3 else ""}><td>{i+1}</td><td>{link(p,up)}</td><td>{v}<span class="d">{s}</span></td></tr>'
+    tab=lambda R:'<div class="sc"><table>'+''.join(R)+'</table></div>'
+    top=[x for x in S[2] if x[5]!=len(LV)-1][:5];rise=[]
+    for m in sorted({v['date'][:7] for v in E},reverse=True):
+        G=[v for v in E if v['date'][:7]==m];rise=sorted((x for x in board([v for v in E if v['date'][:7]<=m],MIN['month'],2,G) if x[6]>0),key=lambda x:-x[6])[:3]
+        if len(rise)==3:break
+    big=f'<section class="big"><a href="{T["url"]}"><b class="bt">{e(T["title"])}</b><p>{e(T["line"])}</p>'+''.join(f'<div><small>{e(c)} champions</small><b>{e(w)}</b><span>{e(s)}</span></div>' for c,w,s in T['results'])+'<span class="go">See every score</span></a></section>'
+    more=lambda u,t:f'<a class="go" href="{u}">{t}</a>'
+    ev=''.join(f'<a class="e" href="{url(v)[3:]}"><span>{e(v["title"])}</span><small>{day(v["date"])}<br>{len(v["matches"])} matches</small></a>' for v in sorted(E,key=lambda v:v['date'],reverse=True)[:4])
+    body=f'''<div class="btns"><a href="players/index.html">Find your name</a><a href="events/index.html">All events</a><a href="{F["instagram"]}">Instagram</a></div>
+{big}{kpi((len(n),'players'),(f'{sum(len(v["matches"]) for v in E):,}','matches'),(len(E),'match days'))}<div class="cols">
+<section><h2>Top players<small>Doubles</small></h2>{tab([row(i,x[0],x[1],X['short']) for i,x in enumerate(top)])}{more('players/index.html','See the full leaderboard')}</section>
+<section><h2>Trending up<small>{MON[int(m[5:])-1]}</small></h2>{tab([row(i,x[0],f'+{x[6]}',f'to {x[1]}') for i,x in enumerate(rise)])}{more('2026/index.html','See the season')}</section>
+<section><h2>Latest events</h2>{ev}{more('events/index.html',f'See all {len(E)} events')}</section>
+{insta('home').replace('../2026/','2026/')}</div>'''
+    page(HERE.parent/'index.html','2026/',F['club'],'The Third Shot',body,theme(),'',f'{len(n)} players, {sum(len(v["matches"]) for v in E):,} matches. Leaderboards, events and every score.')
+season_rows=lambda f:board(E,MIN['doubles'] if f==2 else MIN['singles'],f)
 players()
 for i in range(len(E)):
     if not E[i].get('url'):event(i)
-events();season();print(len(E),'event pages')
+events();season();home();print(len(E),'event pages')

@@ -5,7 +5,9 @@
 "confidence":[[40,"High"],[0,"Medium"]],
 "min_matches":{"rating":10,"doubles":20,"singles":10,"month":8,"month_singles":5},
 "activity":{"days":10,"levels":[[8,"Ever-present"],[5,"Active"],[2,"Occasional"],[0,"Inactive"]],"lines":{"Ever-present":"Always on court","Active":"A court regular","Occasional":"Joins the fun now and then","Inactive":"Due a comeback"}},
-"instagram":"https://www.instagram.com/stories/vizag.pickleball.club/",
+"instagram":"https://www.instagram.com/vizag.pickleball.club/",
+"instagram_posts":{"home":[]},
+"feature":{"title":"TRIBES.","line":"AP's first bring-your-own-team championship, 26 December 2026","url":"events/tribes/","results":[["Open","Vikings","beat Warriors 3-1"],["Intermediate & Beginner","Meatonn Budding Paddlers","beat Arrakis Assassins 2-0"]]},
 "theme":"club",
 "month_themes":{},
 "event_themes":{}

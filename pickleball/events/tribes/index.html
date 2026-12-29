@@ -26,7 +26,7 @@ nav a{flex:1;text-align:center;padding:11px 4px;min-height:44px;border:1px solid
 nav a[aria-current]{background:#ffe100;color:#001d42;border-color:#ffe100}nav a:focus-visible{outline:3px solid #fff}
 [hidden]{display:none!important}.p{max-width:720px;margin:auto}.p img{display:block;width:100%;height:auto;border-radius:12px}
 .bc{font-size:14px;font-weight:700;margin-bottom:10px}.bc a{color:#ffe100;display:inline-block;padding:8px 0}.bc span{color:#c9d8ec;font-weight:400}</style></head><body><main>
-<div class="bc" role="navigation" aria-label="Breadcrumb"><a href="../">Events</a> <span aria-hidden="true">&rsaquo;</span> <a href="../#2026-12">December 2026</a> <span aria-hidden="true">&rsaquo;</span> <span aria-current="page">TRIBES.</span></div>
+<div class="bc" role="navigation" aria-label="Breadcrumb"><a href="../../">Home</a> <span aria-hidden="true">&rsaquo;</span> <a href="../">Events</a> <span aria-hidden="true">&rsaquo;</span> <a href="../#2026-12">December 2026</a> <span aria-hidden="true">&rsaquo;</span> <span aria-current="page">TRIBES.</span></div>
 <header><img src="logo.png" alt="The Third Shot, Vizag Pickleball Club"><div><h1>TRIBES.</h1><p>26 December 2026, Smash, Sagar Nagar</p></div></header>
 <nav aria-label="Sections"><a href="#live">Live score</a><a href="#fixtures">Fixtures</a><a href="#scoring">Scoring</a><a href="#rules">Rules</a></nav>
 <div data-tab="live"><div class="cols" id="app"></div></div>
@@ -91,4 +91,4 @@ const show=()=>{const t=document.querySelector(`[data-tab="${location.hash.slice
 addEventListener('hashchange',()=>{show();scrollTo(0,0)});show();
 // On the public site, pick up new scores every minute without a reload.
 if(location.hostname==='viz.ag')setInterval(async()=>{try{const h=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),m=h.match(/let R=(\{[\s\S]*?\});/);if(m){R=JSON.parse(m[1]);draw()}}catch(e){}},60000);
-</script></body></html>
+</script><footer class="stats" style="padding:16px 16px 40px;text-align:center;font-size:12px;color:#c9d8ec">We count visits and taps, without names, to improve this site. <a href="?stats=off" style="color:inherit;display:inline-block;padding:8px 0">Don't count me</a></footer><script defer src="../../2026/stats.js"></script></body></html>
