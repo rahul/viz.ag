@@ -33,9 +33,9 @@ def tag(p):
 url=lambda v:v.get('url') or f'../events/{v["date"]}/index.html'  # an event with its own page sets "url"
 won=lambda g:sum(a>b for a,b in g)>sum(a<b for a,b in g)
 
-def index(events,only):
+def index(events,only,begin=None,cap=X['cap']):
     """Third Shot Index for doubles (only=2) or singles (only=1), which are rated separately. Returns index, matches, wins, and each match's pre-match view."""
-    R={p:float(START.get(p,X['start'])) for p in Q};n=C.Counter();w=C.Counter();log=[]
+    R=dict(begin or BEGIN[only]);n=C.Counter();w=C.Counter();log=[]
     for ev in events:
         for m in ev['matches']:
             _,A,B,g=m
@@ -45,17 +45,33 @@ def index(events,only):
             res=X['win_weight']*win+(1-X['win_weight'])*min(max(.5+(a/(a+b)-.5)*2,0),1)
             after={};log.append((ev,m,exp,win,min(n[p] for p in A+B),after))
             for S,z in((A,1),(B,-1)):
-                for p in S: R[p]+=z*(X['k_regular']+(X['k_new']-X['k_regular'])*math.exp(-n[p]/X['settle']))*(res-exp)
+                for p in S:
+                    d=z*(X['k_regular']+(X['k_new']-X['k_regular'])*math.exp(-n[p]/X['settle']))*(res-exp);R[p]+=max(-cap,min(cap,d)) if cap else d
             for p in A+B:n[p]+=1;after[p]=round(R[p])
             for p in(A if win else B):w[p]+=1
     return R,n,w,log
+def corrected(only=2):
+    """Self-correcting starting points (doubles): play every match forwards, then backwards, to see where each player really began, and move their start part of the way there.
+    Needs enough matches and enough different partners, because one partner's play cannot be told from the other's. Always worked out from all matches, so every page uses the same start."""
+    c=X['correct'];S0=BEGIN[only];n=C.Counter();mate=C.defaultdict(set)
+    for v in E:
+        for _,A,B,_ in v['matches']:
+            if len(A)==only:
+                n.update(A+B)
+                for T in(A,B):
+                    for p in T:mate[p]|=set(T)-{p}
+    back=[{**v,'matches':v['matches'][::-1]} for v in E[::-1]];R=index(back,only,index(E,only,cap=0)[0],0)[0]
+    part=lambda p:c['share']*min(1,n[p]/c['full_matches'])*min(1,len(mate[p])/c['full_partners']) if n[p]>=c['matches'] and len(mate[p])>=c['partners'] else 0
+    return {p:S0[p]+part(p)*(R[p]-S0[p]) for p in Q}
+BEGIN={f:{p:float(START.get(p,X['start'])) for p in Q} for f in(1,2)}  # where each player starts, by format
+BEGIN[2]=corrected()
 def board(events,least,only,count=None):
     R,n,w,log=index(events,only);last={p:l[0]['date'] for l in log for p in l[1][1]+l[1][2]}
     rated={p for p in n if n[p]>=MIN['rating']}
     # rise: change since the starting level or, for a month (count), since the month began for players who had an index by then
     if count:
         R0,n0,_,_=index([v for v in events if v not in count],only);_,n,w,_=index(count,only);rise=lambda p:round(R[p])-round(R0[p]) if n0[p]>=MIN['rating'] else 0
-    else:rise=lambda p:round(R[p])-START.get(p,X['start'])
+    else:rise=lambda p:round(R[p])-round(BEGIN[only][p])
     return [[p,round(R[p]),n[p],w[p]]+([0,0] if count else [last[p],level(p)])+[rise(p)] for p in sorted((p for p in n if n[p]>=least and p in rated),key=lambda p:-R[p])]
 def both():
     """Every match in order, each with its own format's ratings."""
@@ -131,7 +147,7 @@ def event(i):
 
 BETA='<i class="beta">beta</i>' if X.get('beta') else ''  # set "beta":false in config.json to take the tag and note away
 NOTE=f'<li><b>{X["short"]} is in beta.</b> We are still experimenting with it, so the way it works and the numbers will change.</li>' if BETA else ''
-HOW=f'''<section><h2><span>How the {X["name"]} works {BETA}</span></h2><ul>{NOTE}<li>Singles and doubles each have their own {X["short"]}.</li><li>Players start at {", ".join(map(str,sorted({X["start"],*START.values()})[:-1]))} or {max(START.values())}, depending on their level when they joined.</li><li>A {X["short"]} shows after {MIN["rating"]} matches in that format.</li><li>Before each match, both sides get an expected result from their {X["short"]}. Do better than expected and you go up. Do worse and you go down.</li><li>Each result counts {100*X["win_weight"]:.0f}% for the win and {100-100*X["win_weight"]:.0f}% for the score margin, so 15-3 counts more than 15-13.</li><li>In doubles, a pair's strength is the average of the two partners.</li><li>New players move quickly. Regulars settle down.</li></ul></section>'''
+HOW=f'''<section><h2><span>How the {X["name"]} works {BETA}</span></h2><ul>{NOTE}<li>Singles and doubles each have their own {X["short"]}.</li><li>Players start at {", ".join(map(str,sorted({X["start"],*START.values()})[:-1]))} or {max(START.values())}, depending on their level when they joined.</li><li>In doubles, the start corrects itself. After {X["correct"]["matches"]} matches with at least {X["correct"]["partners"]} different partners, we use the results to check where a player should have begun. This can shift anyone's {X["short"]} a little, even in a week they did not play.</li><li>A {X["short"]} shows after {MIN["rating"]} matches in that format.</li><li>Before each match, both sides get an expected result from their {X["short"]}. Do better than expected and you go up. Do worse and you go down.</li><li>Each result counts {100*X["win_weight"]:.0f}% for the win and {100-100*X["win_weight"]:.0f}% for the score margin, so 15-3 counts more than 15-13.</li><li>In doubles, a pair's strength is the average of the two partners.</li><li>New players move faster than regulars, but one match never moves anyone by more than {X["cap"]} points.</li></ul></section>'''
 LV=ACT['levels'];LAST='The date under each '+X['short']+' is the last match it is based on. Activity counts how many of the club\'s last '+str(ACT['days'])+' match days a player came to: '+', '.join(f'{t.lower()} {k}'+('+' if i==0 else f'-{LV[i-1][0]-1}' if LV[i-1][0]-1>k else '') for i,(k,t) in enumerate(LV))+'. Inactive players are listed at the end without a rank until they are back.'
 RANK=f'<option value="">Highest {X["short"]}</option><option value="1">Trending up</option>'
 def boardjs(b,up): return f'<script src="{up}names.js"></script><script>const D={json.dumps({"n":NM,"s":X["short"],"t":BETA,"a":[t for _,t in LV],"b":b},separators=(",",":"),ensure_ascii=False)}</script><script src="{up}board.js"></script>'
@@ -159,7 +175,7 @@ def season():
     months={MON[int(m[5:])-1]:{'Doubles':month(m,2,MIN['month']),'Singles':month(m,1,MIN['month_singles'])} for m in reversed(mo)}
     opt=lambda o:''.join(f'<option>{k}</option>' for k in o)
     ex=[(v['date'],v['title'],url(v),f'{len(v["matches"])} matches') for v in E]
-    body=kpi((f'{M:,}','matches'),(len(n),'players'),(len(E),'match days'),(len(big['matches']),f'matches on the busiest day, {day(big["date"])}'))+f'''<div class="cols"><section><h2>{F["season"]} leaderboard</h2><select id="y" aria-label="Match type">{opt(boards)}</select> <select id="yr" aria-label="Order">{RANK}</select><div id="yt"></div><p class="n">Minimum {MIN["doubles"]} doubles matches, or {MIN["singles"]} for singles. Trending up is the rise since each player's starting level. {LAST}</p></section>
+    body=kpi((f'{M:,}','matches'),(len(n),'players'),(len(E),'match days'),(len(big['matches']),f'matches on the busiest day, {day(big["date"])}'))+f'''<div class="cols"><section><h2>{F["season"]} leaderboard</h2><select id="y" aria-label="Match type">{opt(boards)}</select> <select id="yr" aria-label="Order">{RANK}</select><div id="yt"></div><p class="n">Minimum {MIN["doubles"]} doubles matches, or {MIN["singles"]} for singles. Trending up is the rise since each player's starting point. {LAST}</p></section>
 <section><h2>Monthly leaderboard</h2><select id="m" aria-label="Month">{opt(months)}</select> <select id="mf" aria-label="Match type">{opt(boards)}</select> <select id="mr" aria-label="Order">{RANK}</select><div id="mt"></div><p class="n">{X["short"]} at the end of the month. Matches and wins are for that month only. Minimum {MIN["month"]} doubles matches, or {MIN["month_singles"]} for singles. Trending up is the rise during the month, for players who already had a {X["short"]} when it began.</p></section>
 <section><h2>Highlights</h2><ul>{"".join(f"<li><b>{a}:</b> {e(b)}</li>" for a,b in L)}</ul></section>
 <section><h2>Events</h2>{"".join(f'<a class="e" href="{u}"><span>{e(t)}</span><small>{day(d)}<br>{e(z)}</small></a>' for d,t,u,z in sorted(ex,reverse=True))}</section>
@@ -186,7 +202,7 @@ def players():
         t=[f'{w} {X["short"]} {R[f][0][p]:.0f}' for f,w in((2,'Doubles'),(1,'Singles')) if R[f][1][p]>=MIN['rating']];k=sum(R[f][1][p] for f in R);v=sum(R[f][2][p] for f in R)
         return '. '.join([', '.join(t)] if t else [])+('. ' if t else '')+f'Won {v} of {k} match{"es" if k>1 else ""}. See the partners, opponents and scores.'
     for p in Q:
-        if p in n:page(PL/SL[p]/'index.html','../../2026/',(Q[p].split('|')+['',''])[2] or N[p],F['club'],f'<div id="o"><p class="n">Loading matches...</p></div><script>const P="{p}",X={X2};X.b={START.get(p,X["start"])}</script><script src="../../2026/names.js"></script><script src="../../2026/player.js"></script>',theme(),back,about(p))
+        if p in n:page(PL/SL[p]/'index.html','../../2026/',(Q[p].split('|')+['',''])[2] or N[p],F['club'],f'<div id="o"><p class="n">Loading matches...</p></div><script>const P="{p}",X={X2};X.b={J({f:round(BEGIN[f][p]) for f in(1,2)})}</script><script src="../../2026/names.js"></script><script src="../../2026/player.js"></script>',theme(),back,about(p))
     # old links keep working: earlier addresses after a name change, and player.html#p12
     go=lambda to:f'<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url={to}"><title>Moved</title><p><a href="{to}">This page has moved</a></p>\n'
     for s,p in SLUGS.items():
