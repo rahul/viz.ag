@@ -9,7 +9,7 @@ D=json.loads(Path(o.data).read_text());I=json.loads(Path(o.ids).read_text());N=D
 def split(s):
     t=[w.capitalize() for w in re.sub(r'\(.*?\)|\.',' ',s).split() if w.lower()!='gaaru'];return ' '.join(t[:-1] or t)+'|'+(t[-1] if len(t)>1 else '')
 def key(name,i):
-    i=i.strip().upper() or 'n:'+name.strip().lower()
+    i=i.strip();i=i.lower() if i.lower().startswith('n:') else i.upper() or 'n:'+name.strip().lower()
     if i not in I:
         I[i]='p%d'%(max(int(k[1:]) for k in N)+1);N[I[i]]=split(name);new.append(f'{name} ({i}) saved as {N[I[i]]} (first|last, edit in data.json if wrong)')
     return I[i]
