@@ -174,8 +174,8 @@ def players():
     J=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':'))
     boards={'Doubles':board(E,MIN['doubles'],2),'Singles':board(E,MIN['singles'],1)}
     opt=''.join(f'<option>{k}</option>' for k in boards);az=sorted(n,key=lambda p:N[p].lower());since=E[0]['date']
-    body=kpi((len(n),'players'),(f'{len(log):,}',f'matches since {MON[int(since[5:7])-1]} {since[:4]}'))+f'''<div class="cols"><section><h2>All-time leaderboard</h2><select id="y" aria-label="Match type">{opt}</select><div id="yt"></div><p class="n">Minimum {MIN["doubles"]} doubles matches, or {MIN["singles"]} for singles. {LAST}</p></section>
-<section><h2>Find a player</h2><p class="n">Everyone who has played, by first name.</p>{"".join(f'<details><summary>{a}</summary><div class="az">{"".join(link(p,"") for p in g)}</div></details>' for a,g in ((a,list(g)) for a,g in itertools.groupby(az,key=lambda p:N[p][0].upper())))}</section>
+    body=kpi((len(n),'players'),(f'{len(log):,}',f'matches since {MON[int(since[5:7])-1]} {since[:4]}'))+f'''<div class="cols"><section><h2>Rankings</h2><select id="y" aria-label="Match type">{opt}</select><div id="yt"></div><p class="n">Minimum {MIN["doubles"]} doubles matches, or {MIN["singles"]} for singles. {LAST}</p></section>
+<section><h2>Find a player</h2><p class="n">Everyone who has played, by first name.</p><div class="al">{"".join(f'<details><summary>{a}</summary><div class="az">{"".join(link(p,"") for p in g)}</div></details>' for a,g in ((a,list(g)) for a,g in itertools.groupby(az,key=lambda p:N[p][0].upper())))}</div></section>
 {HOW}</div>'''+boardjs({'y':boards},'../2026/')
     nav=f'<nav><a href="../2026/index.html">Season {F["season"]}</a><a href="../events/index.html">All events</a></nav>'
     page(PL/'index.html','../2026/','All-time leaderboard',F['club'],body,theme(),nav,f'Find your name among {len(n)} players and see every match you have played.')
@@ -202,7 +202,7 @@ def events():
 def home():
     """../index.html: the club's front page. The big event card and Instagram posts come from config.json."""
     S={f:season_rows(f) for f in(2,)};T=F['feature'];n={p for v in E for m in v['matches'] for p in m[1]+m[2]};up='players/'
-    row=lambda i,p,v,s:f'<tr{" class=q" if i<3 else ""}><td>{i+1}</td><td>{link(p,up)}</td><td>{v}<span class="d">{s}</span></td></tr>'
+    row=lambda i,p,v,s:f'<tr{" class=q" if i<3 else ""}><td>{i+1}</td><td>{link(p,up)}</td><td>{v}{f'<span class="d">{s}</span>' if s else ''}</td></tr>'
     tab=lambda R:'<div class="sc"><table>'+''.join(R)+'</table></div>'
     top=[x for x in S[2] if x[5]!=len(LV)-1][:5];rise=[]
     for m in sorted({v['date'][:7] for v in E},reverse=True):
@@ -213,7 +213,7 @@ def home():
     ev=''.join(f'<a class="e" href="{url(v)[3:]}"><span>{e(v["title"])}</span><small>{day(v["date"])}<br>{len(v["matches"])} matches</small></a>' for v in sorted(E,key=lambda v:v['date'],reverse=True)[:4])
     body=f'''<div class="btns"><a href="players/index.html">Find your name</a><a href="events/index.html">All events</a><a href="{F["instagram"]}">Instagram</a></div>
 {big}{kpi((len(n),'players'),(f'{sum(len(v["matches"]) for v in E):,}','matches'),(len(E),'match days'))}<div class="cols">
-<section><h2>Top players<small>Doubles {X['short']} {BETA}</small></h2>{tab([row(i,x[0],x[1],X['short']) for i,x in enumerate(top)])}{more('players/index.html','See the full leaderboard')}</section>
+<section><h2>Top players<small>Doubles {X['short']} {BETA}</small></h2>{tab([row(i,x[0],x[1],'') for i,x in enumerate(top)])}{more('players/index.html','See the full leaderboard')}</section>
 <section><h2>Trending up<small>{MON[int(m[5:])-1]}</small></h2>{tab([row(i,x[0],f'+{x[6]}',f'to {x[1]}') for i,x in enumerate(rise)])}{more('2026/index.html','See the season')}</section>
 <section><h2>Latest events</h2>{ev}{more('events/index.html',f'See all {len(E)} events')}</section></div>'''
     page(HERE.parent/'index.html','2026/',F['club'],'The Third Shot',body,theme(),'',f'{len(n)} players, {sum(len(v["matches"]) for v in E):,} matches. Leaderboards, events and every score.')
