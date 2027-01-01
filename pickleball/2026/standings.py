@@ -24,8 +24,8 @@ def state(u):
         out[k]={'fixtures':fx,'order':O,'rows':R,'done':done,'full':full,'tbd':T.count('TBD')}
     K=[]
     for m in u.get('ko',[]):
-        side=lambda z:(first.get(z),f'Runner-up of Pool {z[0]}' if z.endswith('2') else f'Winner of Pool {z}') if isinstance(z,str) else (K[z]['win'],f'Winner of {K[z]["name"]}')
+        side=lambda z:(K[int(z[1:])-1]['lose'],f'Loser of {K[int(z[1:])-1]["name"]}') if str(z)[0]=='L' else (first.get(z),f'Runner-up of Pool {z[0]}' if z.endswith('2') else f'Winner of Pool {z}') if isinstance(z,str) else (K[z]['win'],f'Winner of {K[z]["name"]}')
         (pa,a),(pb,b)=side(m['a']),side(m['b']);s=m.get('score')
         if s and (not pa or not pb or s[0]==s[1]):raise ValueError(f'{m["name"]}: both players must be known before it has a score.')
-        K.append({'name':m['name'],'a':a,'b':b,'pa':pa,'pb':pb,'score':s,'win':(pa if s[0]>s[1] else pb) if s else None})
+        K.append({'name':m['name'],'a':a,'b':b,'pa':pa,'pb':pb,'score':s,'win':(pa if s[0]>s[1] else pb) if s else None,'lose':(pb if s[0]>s[1] else pa) if s else None})
     return {'pools':out,'ko':K}
