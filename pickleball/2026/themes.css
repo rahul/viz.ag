@@ -2,4 +2,10 @@
 /* bg page | panel cards | line borders | ink text | dim quiet text | accent headings and leaders | on text on accent | hi top-3 rows */
 [data-theme=club]{--bg:#001d42;--panel:#00204a;--line:#3d5a80;--ink:#fff;--dim:#c9d8ec;--accent:#ffe100;--on:#001d42;--hi:#0a3a78;--font:Montserrat}
 [data-theme=womens-day]{--bg:#3a0a3f;--panel:#480f4e;--line:#8a4d90;--ink:#fff;--dim:#f0d3f2;--accent:#ffb8dc;--on:#3a0a3f;--hi:#6b1f73;--font:Montserrat}
-[data-theme=new-year]{--bg:#111;--panel:#1b1b1b;--line:#4a4a4a;--ink:#fff;--dim:#cfcfcf;--accent:#ffcf5c;--on:#111;--hi:#33290f;--font:Montserrat}
+[data-theme=new-year]{--bg:#160a3f;--panel:#211255;--line:#5d4bab;--ink:#fff;--dim:#dbd4f7;--accent:#dcff2e;--on:#160a3f;--hi:#36227f;--font:Montserrat}
+/* January: three soft fireworks behind the top of the page */
+[data-theme=new-year] body{position:relative}[data-theme=new-year] :is(body,main)::before,[data-theme=new-year] body::after{content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50%;-webkit-mask:radial-gradient(closest-side,transparent 18%,#000 45%,transparent);mask:radial-gradient(closest-side,transparent 18%,#000 45%,transparent)}
+[data-theme=new-year] body::before{width:300px;height:300px;top:-70px;right:0;opacity:.45;background:repeating-conic-gradient(#dcff2e 0 1.2deg,transparent 1.2deg 15deg)}
+[data-theme=new-year] body::after{width:190px;height:190px;top:95px;right:150px;opacity:.35;background:repeating-conic-gradient(#ff7ad9 0 1.2deg,transparent 1.2deg 18deg)}
+[data-theme=new-year] main::before{width:240px;height:240px;top:-90px;left:-70px;opacity:.3;background:repeating-conic-gradient(#6fd3ff 0 1.2deg,transparent 1.2deg 16deg)}
+@media(max-width:600px){[data-theme=new-year] body::before{width:220px;height:220px;opacity:.28}[data-theme=new-year] body::after{opacity:.2}[data-theme=new-year] main::before{opacity:.2}}
