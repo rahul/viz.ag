@@ -215,15 +215,29 @@ def players():
     (PL/'player.html').write_text('<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Moved</title><script>const S='+J(SL)+';location.replace((S[location.hash.slice(1)]||".")+"/")</script><p><a href="index.html">All-time leaderboard</a></p>\n')
     (HERE/'player.html').write_text('<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Moved</title><script>location.replace("../players/player.html"+location.hash)</script><p><a href="../players/index.html">All-time leaderboard</a></p>\n')
 UP=[u for u in json.loads((HERE/'upcoming.json').read_text()) if u['date'] not in CAME]  # announced events. Once the results are in data.json, the results page takes over the same address
-def soon(up): return ''.join(f'<a class="e" href="{up}{u["date"]}/"><span>{e(u["title"])}</span><small>{day(u["date"])}<br>{e(u["time"])}</small></a>' for u in UP)
+def stage(u):
+    """Where registration stands. Open turns into full by itself when every place is taken. Returns stage, places left, label."""
+    left=max(0,u.get('places',0)-len(u['players']));s=u['registration'];assert s in('open','closed'),s
+    if s=='closed':return 'closed',left,'Registrations closed'
+    return ('open',left,f'{left} place{"" if left==1 else "s"} left') if left or not u.get('places') else ('full',0,'Full')
+def soon(up):
+    what=lambda u:stage(u)[2] if stage(u)[0]!='open' or u.get('places') else 'Registrations open'
+    return ''.join(f'<a class="e" href="{up}{u["date"]}/"><span>{e(u["title"])}</span><small>{day(u["date"])}, {e(u["time"])}<br>{what(u)}</small></a>' for u in UP)
 def upcoming(u):
-    """The page for an announced event. Players are keys, or plain names for people who have no page yet."""
-    d=u['date'];f=1 if u['format']=='singles' else 2;n=C.Counter(p for v in E for m in v['matches'] if len(m[1])==f for p in m[1]+m[2]);R=index(E,f)[0];P=u['players'];left=u.get('places',0)-len(P)
-    rows=[[Raw(link(p,'../../players/')) if p in Q else p,round(R[p]) if p in Q and n[p]>=MIN['rating'] else '-'] for p in P]
-    body=f'''{kpi((u['time'],'time'),(u['venue'],'venue'),(len(P),'players'))}<div class="cols">
-<section><h2>Players<small>{e(u.get('status',''))}</small></h2>{table(['#','Player',Raw(f"{X['short']} {BETA}")],rows)}<p class="n">In order of registration.{f" {left} place still to be confirmed." if left==1 else f" {left} places still to be confirmed." if left>1 else ""} {X['short']} is for {u['format']}, and shows after {MIN['rating']} {u['format']} matches.</p></section>
+    """The page for an announced event. An entry is a player key, a plain name for someone with no page yet, or a list of two for a doubles pair (one name alone in the list is looking for a partner)."""
+    d=u['date'];f=1 if u['format']=='singles' else 2;n=C.Counter(p for v in E for m in v['matches'] if len(m[1])==f for p in m[1]+m[2]);R=index(E,f)[0];P=u['players'];at,left,label=stage(u);pairs=any(isinstance(p,list) for p in P) or u.get('pairs')
+    who=lambda p:link(p,'../../players/') if p in Q else e(p);unit='pair' if pairs else 'player';val=lambda p:R[p] if p in Q and n[p]>=MIN['rating'] else None
+    def row(x):
+        T=x if isinstance(x,list) else [x];v=[val(p) for p in T]
+        return [Raw(' &amp; '.join(map(who,T))+(' <span class="n">needs a partner</span>' if isinstance(x,list) and len(x)==1 else '')),round(sum(v)/len(v)) if None not in v else '-']
+    rows=[row(x) for x in P]+([['TBD','-']]*left if at=='closed' else [])
+    go=f'<div class="btns"><a href="{e(u["register"])}">{"Join the waiting list" if at=="full" else "Register"}</a></div>' if at!='closed' and u.get('register','').startswith('https://') else ''
+    tell={'open':f'{left} of {u["places"]} places left.' if u.get('places') else 'Registrations are open.','full':'All places are taken.','closed':''}[at]+(f' Registration closes {e(u["closes"])}.' if at=='open' and u.get('closes') else '')+(f' {e(u["how"])}' if at!='closed' and u.get('how') else '')
+    K=[(u['time'],'time'),(u['venue'],'venue'),(f'{len(P)} of {u["places"]}' if at=='open' and u.get('places') else len(P),f'{unit}s registered' if at=='open' else f'{unit}s')]+([(u['fee'],'entry fee')] if u.get('fee') else [])
+    body=f'''{kpi(*K)}{go}<div class="cols">
+<section><h2>{unit.capitalize()}s<small>{label if at!='open' or u.get('places') else 'Registrations open'}</small></h2>{f'<p class="n">{tell}</p>' if tell else ''}{table(['#',unit.capitalize(),Raw(f"{X['short']} {BETA}")],rows) if rows else '<p class="n">Nobody yet. Be the first.</p>'}<p class="n">In order of registration. {X['short']} is for {u['format']}{", averaged for each pair," if pairs else ""} and shows after {MIN['rating']} {u['format']} matches.</p></section>
 <section><h2>Format</h2>{"".join(f'<div class="t"><div class="h"><span>{e(a)}</span></div><p style="margin:4px 0 0">{e(b)}</p></div>' for a,b in u['steps'])}<p class="n">Scores and standings will be added to this page after the event.</p></section></div>'''
-    page(EV/d/'index.html','../../2026/',u['title'],f'{day(d)} {d[:4]}. {u["line"]}',body,theme(d),f'<nav class="bc" aria-label="Breadcrumb"><a href="../index.html">Events</a><span aria-current="page">{e(u["title"])}</span></nav>',f'{day(d)} {d[:4]}, {u["time"]}, {u["venue"]}. {len(P)} players.')
+    page(EV/d/'index.html','../../2026/',u['title'],f'{day(d)} {d[:4]}. {u["line"]}',body,theme(d),f'<nav class="bc" aria-label="Breadcrumb"><a href="../index.html">Events</a><span aria-current="page">{e(u["title"])}</span></nav>',f'{day(d)} {d[:4]}, {u["time"]}, {u["venue"]}. '+(f'Registrations open. {label}.' if at=='open' and u.get('places') else 'Registrations open.' if at=='open' else f'{len(P)} {unit}s.'))
 def events():
     """../events/index.html: every event, newest first, by month."""
     out=f'<section id="next"><h2>Next event{"s" if len(UP)>1 else ""}</h2>{soon("")}</section>' if UP else ''
