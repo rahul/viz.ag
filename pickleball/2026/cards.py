@@ -17,7 +17,7 @@ def fit(d,t):
         if len(L)<3 and all(d.textlength(x,f)<=1040 for x in L):return f,s,L
     return f,s,L
 n=0
-for x in sorted([P/'index.html',P/'2026/index.html',P/'players/index.html',P/'events/index.html',*P.glob('players/*/index.html'),*P.glob('events/*/index.html')]):
+for x in sorted([P/'index.html',*P.glob('20[0-9][0-9]/index.html'),P/'players/index.html',P/'events/index.html',*P.glob('players/*/index.html'),*P.glob('events/*/index.html')]):
     t=x.read_text()
     if 'card.jpg' not in t:continue
     title,sub=(html.unescape(m) for m in re.search(r'<h1>(.*?)</h1><p>(.*?)</p>',t).groups())
