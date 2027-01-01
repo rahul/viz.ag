@@ -5,7 +5,7 @@ import re,html,glob
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
 P=Path(__file__).resolve().parent.parent;W,H=1200,630;BG,YE,INK,DIM='#001d42','#ffe100','#fff','#c9d8ec'
-F='/usr/share/fonts/truetype/google-fonts/ofl/montserrat/Montserrat';logo=Image.open(P/'events/tribes/logo.png').convert('RGBA')
+F=next((d for d in map(str,['/usr/share/fonts/truetype/google-fonts/ofl/montserrat/Montserrat',P/'Montserrat',Path.home()/'Library/Fonts/Montserrat','/Library/Fonts/Montserrat']) if Path(d+'[wght].ttf').exists()),None) or exit('cards.py needs the Montserrat font');logo=Image.open(P/'events/tribes/logo.png').convert('RGBA')
 def font(size,w=700,it=False):
     f=ImageFont.truetype(F+('-Italic' if it else '')+'[wght].ttf',size);f.set_variation_by_axes([w]);return f
 def fit(d,t):
