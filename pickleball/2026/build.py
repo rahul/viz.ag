@@ -243,10 +243,10 @@ def pools(u,who):
     card=lambda k,T:f'<div class="t"><b>Pool {e(k)}</b><ol>{"".join(f"<li>{x}</li>" for x in T)}</ol></div>'
     if not any(G.values()):
         return {'pools':f'''<section><h2>Pools<small>To be drawn</small></h2><p class="n">Pools will be announced soon. Fixtures, scores and standings will then appear here and be updated through the evening.</p><div class="slots">{"".join(card(k,[""]*u["pool_size"]) for k in G)}</div></section>'''}
-    Z=state(u);fx=st=ko='';thru=2 if any(str(m[s])[0]!='L' and str(m[s])[1:]=='2' for m in u.get('ko',[]) for s in 'ab') else 1;n=sum(len(g['fixtures']) for g in Z['pools'].values());done=sum(g['done'] for g in Z['pools'].values())
+    Z=state(u);fx=st=ko='';wo=u.get('walkovers',[]);thru=2 if any(str(m[s])[0]!='L' and str(m[s])[1:]=='2' for m in u.get('ko',[]) for s in 'ab') else 1;n=sum(len(g['fixtures']) for g in Z['pools'].values());done=sum(g['done'] for g in Z['pools'].values())
     for k,g in Z['pools'].items():
         R=g['rows'];rows=[[Raw(who(p)),R[p][0],R[p][1],f'{R[p][2]:+d}' if R[p][0] else '-'] for p in g['order']]+[['TBD','-','-','-']]*g['tbd']
-        sc=lambda a,b,s:Raw(f'<span style="white-space:nowrap">{s[a]}-{s[b]}</span>') if s else '-';nt=f'<small>{"Finished" if g["full"] else f"{g['done']} of {len(g['fixtures'])} played"}</small>'
+        sc=lambda a,b,s:Raw(f'<span style="white-space:nowrap">{s[a]}-{s[b]}</span>'+('<span class="d">walkover</span>' if [a,b] in wo or [b,a] in wo else '')) if s else '-';nt=f'<small>{"Finished" if g["full"] else f"{g['done']} of {len(g['fixtures'])} played"}</small>'
         st+=f'''<section><h2>Pool {e(k)}{nt}</h2>{table(['#','Player','Played','Won','Diff'],rows,thru if g["full"] else 0)}</section>'''
         fx+=f'''<section><h2>Pool {e(k)}{nt}</h2>{table(['Round','Match','Score'],[[Raw(who(a)+"<br>v "+who(b)),sc(a,b,s)] for _,a,b,s in g['fixtures']],0,[x[0] for x in g['fixtures']])}</section>'''
     for m in Z['ko']:
