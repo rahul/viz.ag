@@ -32,8 +32,8 @@ def addresses():
     f=HERE/'event_slugs.json';S=json.loads(f.read_text()) if f.exists() else {};now={}
     for v in sorted([*E,*UP],key=lambda v:v['date']):
         if v['date']<'2027' or v.get('url'):continue
-        b=re.sub('[^a-z0-9]+','-',unicodedata.normalize('NFKD',v['title']).encode('ascii','ignore').decode().lower()).strip('-') or v['date']
-        s=b if S.get(b,v['date'])==v['date'] else f'{b}-{v["date"]}';S[s]=v['date'];now[v['date']]=s
+        b=re.sub('[^a-z0-9]+','-',unicodedata.normalize('NFKD',v['title']).encode('ascii','ignore').decode().lower()).strip('-').removesuffix(v['date'][:4]).strip('-')
+        s=f'{b}-{v["date"]}'.strip('-');S[s]=v['date'];now[v['date']]=s
     f.write_text(json.dumps(S,indent=0,sort_keys=True)+'\n');return S,now
 UP=[u for u in json.loads((HERE/'upcoming.json').read_text()) if u['date'] not in {v['date'] for v in E}]  # announced events. Once the results are in data.json, the results page takes over the same address
 ESLUGS,ADDR=addresses()
