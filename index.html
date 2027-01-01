@@ -25,9 +25,40 @@
             api_host: 'https://eu.i.posthog.com', person_profiles: 'identified_only' // or 'always' to create profiles for anonymous users as well
         })
     </script>
+    <style>
+        /* Pickleball banner and pop-up */
+        .pb-bar { position: absolute; top: 0; left: 0; right: 0; box-sizing: border-box; padding: 14px 16px; background: #ffe100; color: #001d42; font: 600 16px/1.35 Poppins, sans-serif; text-align: center; text-decoration: none; }
+        .pb-bar:hover, .pb-bar:focus { color: #001d42; text-decoration: underline; }
+        body { padding-top: 50px !important; }
+        #pb { margin: auto; box-sizing: border-box; width: min(420px, calc(100vw - 32px)); padding: 32px 24px 20px; border: 0; border-radius: 16px; background: #001d42; color: #fff; font-family: Poppins, sans-serif; text-align: center; }
+        #pb::backdrop { background: rgba(0, 10, 25, .75); }
+        #pb h2 { margin: 0 0 8px; color: #ffe100; font-size: 26px; line-height: 1.2; }
+        #pb p { margin: 0 0 20px; color: #c9d8ec; font-size: 16px; line-height: 1.5; }
+        #pb a { display: block; padding: 14px; border-radius: 10px; background: #ffe100; color: #001d42; font-weight: 600; font-size: 17px; text-decoration: none; }
+        #pb button { margin-top: 8px; padding: 12px; width: 100%; border: 0; background: none; color: #c9d8ec; font: 400 15px Poppins, sans-serif; text-decoration: underline; cursor: pointer; }
+        #pb a:focus-visible, #pb button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    </style>
 </head>
 
 <body>
+    <a class="pb-bar" href="/pickleball/">🏓 Looking for Vizag Pickleball?&nbsp;→</a>
+    <dialog id="pb" aria-labelledby="pb-title">
+        <h2 id="pb-title">Here for pickleball?</h2>
+        <p>See your matches, stats, leaderboards and every event.</p>
+        <a href="/pickleball/">Go to Vizag Pickleball</a>
+        <form method="dialog"><button>No, I'm here for @viz.ag email</button></form>
+    </dialog>
+    <script>
+        // Shown until someone closes it once in this browser. The yellow bar always stays.
+        (() => {
+            const d = document.getElementById('pb');
+            let closed; try { closed = localStorage.pbClosed } catch (e) { }
+            if (closed || !d.showModal) return;
+            d.addEventListener('close', () => { try { localStorage.pbClosed = 1 } catch (e) { } });
+            d.addEventListener('click', e => { if (e.target === d) { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close() } });
+            d.showModal();
+        })();
+    </script>
     <div class="container">
         <header>
             <h1><a class="logo" href="index.html"><span class='brand'>@viz.ag</span></a> - manakantu oka email!
