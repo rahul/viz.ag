@@ -214,9 +214,19 @@ def players():
         if SL.get(p)!=s:(PL/s).mkdir(exist_ok=True);(PL/s/'index.html').write_text(go(f'../{SL[p]}/' if p in SL else '../'))
     (PL/'player.html').write_text('<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Moved</title><script>const S='+J(SL)+';location.replace((S[location.hash.slice(1)]||".")+"/")</script><p><a href="index.html">All-time leaderboard</a></p>\n')
     (HERE/'player.html').write_text('<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Moved</title><script>location.replace("../players/player.html"+location.hash)</script><p><a href="../players/index.html">All-time leaderboard</a></p>\n')
+UP=[u for u in json.loads((HERE/'upcoming.json').read_text()) if u['date'] not in CAME]  # announced events. Once the results are in data.json, the results page takes over the same address
+def soon(up): return ''.join(f'<a class="e" href="{up}{u["date"]}/"><span>{e(u["title"])}</span><small>{day(u["date"])}<br>{e(u["time"])}</small></a>' for u in UP)
+def upcoming(u):
+    """The page for an announced event. Players are keys, or plain names for people who have no page yet."""
+    d=u['date'];f=1 if u['format']=='singles' else 2;n=C.Counter(p for v in E for m in v['matches'] if len(m[1])==f for p in m[1]+m[2]);R=index(E,f)[0];P=u['players'];left=u.get('places',0)-len(P)
+    rows=[[Raw(link(p,'../../players/')) if p in Q else p,round(R[p]) if p in Q and n[p]>=MIN['rating'] else '-'] for p in P]
+    body=f'''{kpi((u['time'],'time'),(u['venue'],'venue'),(len(P),'players'))}<div class="cols">
+<section><h2>Players<small>{e(u.get('status',''))}</small></h2>{table(['#','Player',Raw(f"{X['short']} {BETA}")],rows)}<p class="n">In order of registration.{f" {left} place still to be confirmed." if left==1 else f" {left} places still to be confirmed." if left>1 else ""} {X['short']} is for {u['format']}, and shows after {MIN['rating']} {u['format']} matches.</p></section>
+<section><h2>Format</h2>{"".join(f'<div class="t"><div class="h"><span>{e(a)}</span></div><p style="margin:4px 0 0">{e(b)}</p></div>' for a,b in u['steps'])}<p class="n">Scores and standings will be added to this page after the event.</p></section></div>'''
+    page(EV/d/'index.html','../../2026/',u['title'],f'{day(d)} {d[:4]}. {u["line"]}',body,theme(d),f'<nav class="bc" aria-label="Breadcrumb"><a href="../index.html">Events</a><span aria-current="page">{e(u["title"])}</span></nav>',f'{day(d)} {d[:4]}, {u["time"]}, {u["venue"]}. {len(P)} players.')
 def events():
     """../events/index.html: every event, newest first, by month."""
-    out=''
+    out=f'<section id="next"><h2>Next event{"s" if len(UP)>1 else ""}</h2>{soon("")}</section>' if UP else ''
     for m,G in itertools.groupby(sorted(E,key=lambda v:v['date'],reverse=True),key=lambda v:v['date'][:7]):
         G=list(G);out+=f'<section id="{m}"><h2>{MON[int(m[5:])-1]} {m[:4]}<small>{len(G)} event{"s" if len(G)>1 else ""}</small></h2>'+''.join(f'<a class="e" href="{url(v)}"><span>{e(v["title"])}</span><small>{day(v["date"])}<br>{len(v["matches"])} matches, {len({p for x in v["matches"] for p in x[1]+x[2]})} players</small></a>' for v in G)+'</section>'
     page(EV/'index.html','../2026/','All events',F['club'],kpi((len(E),'match days'),(f'{sum(len(v["matches"]) for v in E):,}','matches'))+f'<div class="cols">{out}</div>',theme(),f'<nav><a href="../players/index.html">All-time leaderboard</a><a href="../{NOW}/index.html">Season {NOW}</a><a href="{F["instagram"]}">Instagram</a></nav>',f'Scores and standings from {len(E)} match days.')
@@ -233,7 +243,7 @@ def home():
     more=lambda u,t:f'<a class="go" href="{u}">{t}</a>'
     ev=''.join(f'<a class="e" href="{url(v)[3:]}"><span>{e(v["title"])}</span><small>{day(v["date"])}<br>{len(v["matches"])} matches</small></a>' for v in sorted(E,key=lambda v:v['date'],reverse=True)[:4])
     body=f'''<div class="btns"><a href="players/index.html">Find your name</a><a href="events/index.html">All events</a><a href="{F["instagram"]}">Instagram</a></div>
-{big}{kpi((len(n),'players'),(f'{sum(len(v["matches"]) for v in E):,}','matches'),(len(E),'match days'))}<div class="cols">
+{f'<section><h2>Next event{"s" if len(UP)>1 else ""}</h2>{soon("events/")}</section>' if UP else ''}{big}{kpi((len(n),'players'),(f'{sum(len(v["matches"]) for v in E):,}','matches'),(len(E),'match days'))}<div class="cols">
 <section><h2>Top players<small>Doubles {X['short']} {BETA}</small></h2>{tab([row(i,x[0],x[1],'') for i,x in enumerate(top)])}{more('players/index.html','See the full leaderboard')}</section>
 <section><h2>Trending up<small>{MON[int(m[5:])-1]}</small></h2>{tab([row(i,x[0],f'+{x[6]}',f'to {x[1]}') for i,x in enumerate(rise)])}{more(f'{NOW}/index.html','See the season')}</section>
 <section><h2>Latest events</h2>{ev}{more('events/index.html',f'See all {len(E)} events')}</section></div>'''
@@ -242,4 +252,5 @@ season_rows=lambda f:board(E,MIN['doubles'] if f==2 else MIN['singles'],f)
 players()
 for i in range(len(E)):
     if not E[i].get('url'):event(i)
+for u in UP:upcoming(u)
 events();[season(y) for y in YEARS];home();print(len(E),'event pages')
