@@ -27,10 +27,21 @@ def slugs():
         b=re.sub('[^a-z0-9]+','-',unicodedata.normalize('NFKD',N[p]).encode('ascii','ignore').decode().lower()).strip('-') or p
         s=next(s for s in itertools.chain([b],(f'{b}-{i}' for i in itertools.count(2))) if S.get(s,p)==p or S[s] not in Q);S[s]=p;now[p]=s
     f.write_text(json.dumps(S,indent=0,sort_keys=True)+'\n');return S,now
+def addresses():
+    """event_slugs.json remembers every address an event ever had, so a link that was shared keeps working after a rename."""
+    f=HERE/'event_slugs.json';S=json.loads(f.read_text()) if f.exists() else {};now={}
+    for v in sorted([*E,*UP],key=lambda v:v['date']):
+        if v['date']<'2027' or v.get('url'):continue
+        b=re.sub('[^a-z0-9]+','-',unicodedata.normalize('NFKD',v['title']).encode('ascii','ignore').decode().lower()).strip('-') or v['date']
+        s=b if S.get(b,v['date'])==v['date'] else f'{b}-{v["date"]}';S[s]=v['date'];now[v['date']]=s
+    f.write_text(json.dumps(S,indent=0,sort_keys=True)+'\n');return S,now
+UP=[u for u in json.loads((HERE/'upcoming.json').read_text()) if u['date'] not in {v['date'] for v in E}]  # announced events. Once the results are in data.json, the results page takes over the same address
+ESLUGS,ADDR=addresses()
 SLUGS,SL=slugs();NM={p:f'{v}|{SL[p]}' for p,v in NM.items()}  # first|last|full|size|address
 def tag(p):
     g,f=NM[p].split('|')[:2];return f'<span>{e(g)}</span>'+(f' <small><i>{e(f)}</i><b>{e(f.split()[-1][0])}.</b></small>' if f else '')
-url=lambda v:v.get('url') or f'../events/{v["date"]}/index.html'  # an event with its own page sets "url"
+at_=lambda v:ADDR.get(v['date'],v['date'])  # an event's address: its name from 2027 on, its date before that
+url=lambda v:v.get('url') or f'../events/{at_(v)}/index.html'  # an event with its own page sets "url"
 won=lambda g:sum(a>b for a,b in g)>sum(a<b for a,b in g)
 
 def index(events,only,begin=None,cap=X['cap']):
@@ -82,7 +93,7 @@ level=lambda p,ev=E:next(i for i,(k,_) in enumerate(ACT['levels']) if been(p,ev)
 YEARS=sorted({v['date'][:4] for v in E});NOW=YEARS[-1]  # the latest season with a match
 def theme(d=None): return F['event_themes'].get(d) or (d and F['month_themes'].get(d[:7])) or F['theme']
 tagv=lambda s:hashlib.md5(s.encode()).hexdigest()[:8]
-VER={f:tagv((HERE/f).read_text()) for f in('themes.css','site.css','names.js','board.js','player.js','stats.js')}  # added to links, so phones never mix an old script with a new page
+VER={f:tagv((HERE/f).read_text()) for f in('themes.css','site.css','names.js','board.js','player.js','stats.js','tabs.js')}  # added to links, so phones never mix an old script with a new page
 def page(path,up,title,sub,body,th,nav='',about=''):
     # about: one line for link previews (WhatsApp, Slack). The preview picture, card.jpg, is drawn by cards.py
     web=('https://viz.ag/pickleball/'+path.parent.relative_to(HERE.parent).as_posix()+'/').replace('/./','/');home=path.parent==HERE.parent
@@ -146,7 +157,7 @@ def event(i):
         for c,G in itertools.groupby(M,key=lambda m:m[0]):
             G=list(G);out+=f'<section><h2>{e(c or "Results")}<small>{len(G)} matches</small></h2>{"".join(map(game,G[:12]))}'+(f'<details><summary>Show the other {len(G)-12}</summary>{"".join(map(game,G[12:]))}</details>' if len(G)>12 else '')+'</section>'
     lk=lambda j,t:f'<a href="../../2026/{url(E[j])}">{t}</a>' if 0<=j<len(E) else ''
-    page(EV/d/'index.html','../../2026/',ev['title'],f'{day(d)} {d[:4]}',kpi(*k)+insta(d)+'<div class="cols">'+out+'</div>',theme(d),f'<nav class="bc" aria-label="Breadcrumb"><a href="../index.html">Events</a><a href="../index.html#{d[:7]}">{MON[int(d[5:7])-1]} {d[:4]}</a><span aria-current="page">{e(ev["title"])}</span></nav><nav aria-label="More"><a href="../../{d[:4]}/index.html">Season {d[:4]}</a>{lk(i-1,"Previous")}{lk(i+1,"Next")}</nav>',f'{day(d)} {d[:4]}: {len(M)} matches, {len(S)} players. See the scores and standings.')
+    page(EV/at_(ev)/'index.html','../../2026/',ev['title'],f'{day(d)} {d[:4]}',kpi(*k)+insta(d)+'<div class="cols">'+out+'</div>',theme(d),f'<nav class="bc" aria-label="Breadcrumb"><a href="../index.html">Events</a><a href="../index.html#{d[:7]}">{MON[int(d[5:7])-1]} {d[:4]}</a><span aria-current="page">{e(ev["title"])}</span></nav><nav aria-label="More"><a href="../../{d[:4]}/index.html">Season {d[:4]}</a>{lk(i-1,"Previous")}{lk(i+1,"Next")}</nav>',f'{day(d)} {d[:4]}: {len(M)} matches, {len(S)} players. See the scores and standings.')
 
 BETA='<i class="beta">beta</i>' if X.get('beta') else ''  # set "beta":false in config.json to take the tag and note away
 NOTE=f'<li><b>{X["short"]} is in beta.</b> We are still experimenting with it, so the way it works and the numbers will change.</li>' if BETA else ''
@@ -216,7 +227,6 @@ def players():
         if SL.get(p)!=s:(PL/s).mkdir(exist_ok=True);(PL/s/'index.html').write_text(go(f'../{SL[p]}/' if p in SL else '../'))
     (PL/'player.html').write_text('<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Moved</title><script>const S='+J(SL)+';location.replace((S[location.hash.slice(1)]||".")+"/")</script><p><a href="index.html">All-time leaderboard</a></p>\n')
     (HERE/'player.html').write_text('<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Moved</title><script>location.replace("../players/player.html"+location.hash)</script><p><a href="../players/index.html">All-time leaderboard</a></p>\n')
-UP=[u for u in json.loads((HERE/'upcoming.json').read_text()) if u['date'] not in CAME]  # announced events. Once the results are in data.json, the results page takes over the same address
 place=lambda u:u['venue'] if isinstance(u['venue'],list) else F['venues'][u['venue']]  # a saved venue's key, or [name, area]
 def stage(u):
     """Where registration stands. Open turns into full by itself when every place is taken. Returns stage, places left, label."""
@@ -225,23 +235,28 @@ def stage(u):
     return ('open',left,f'{left} place{"" if left==1 else "s"} left') if left or not u.get('places') else ('full',0,'Full')
 def soon(up):
     what=lambda u:stage(u)[2] if stage(u)[0]!='open' or u.get('places') else 'Registrations open'
-    return ''.join(f'<a class="e" href="{up}{u["date"]}/"><span>{e(u["title"])}</span><small>{day(u["date"])}, {e(u["time"])}<br>{what(u)}</small></a>' for u in UP)
+    return ''.join(f'<a class="e" href="{up}{at_(u)}/"><span>{e(u["title"])}</span><small>{day(u["date"])}, {e(u["time"])}<br>{what(u)}</small></a>' for u in UP)
 def pools(u,who):
-    """Pools, fixtures, standings and knockouts of an event in progress, from "pools", "scores" ([player, player, points, points]) and "ko" in upcoming.json."""
+    """Pools, fixtures, standings and knockouts of an event in progress, one piece of page per tab. Worked out by standings.py from "pools", "scores" ([player, player, points, points]) and "ko" in upcoming.json."""
     G=u.get('pools')
-    if not G:return ''
+    if not G:return {}
+    card=lambda k,T:f'<div class="t"><b>Pool {e(k)}</b><ol>{"".join(f"<li>{x}</li>" for x in T)}</ol></div>'
     if not any(G.values()):
-        return f'''<section><h2>Pools<small>To be drawn</small></h2><p class="n">Pools will be announced soon. Fixtures, scores and standings will then appear here and be updated through the evening.</p><div class="slots">{"".join(f'<div class="t"><b>Pool {e(k)}</b><ol>{"<li></li>"*u["pool_size"]}</ol></div>' for k in G)}</div></section>'''
-    Z=state(u);out=ko=''
+        return {'pools':f'''<section><h2>Pools<small>To be drawn</small></h2><p class="n">Pools will be announced soon. Fixtures, scores and standings will then appear here and be updated through the evening.</p><div class="slots">{"".join(card(k,[""]*u["pool_size"]) for k in G)}</div></section>'''}
+    Z=state(u);fx=st=ko='';thru=2 if any('2' in str(m[s]) for m in u.get('ko',[]) for s in 'ab' if isinstance(m[s],str)) else 1;n=sum(len(g['fixtures']) for g in Z['pools'].values());done=sum(g['done'] for g in Z['pools'].values())
     for k,g in Z['pools'].items():
         R=g['rows'];rows=[[Raw(who(p)),R[p][0],R[p][1],f'{R[p][2]:+d}' if R[p][0] else '-'] for p in g['order']]+[['TBD','-','-','-']]*g['tbd']
-        sc=lambda a,b,s:Raw(f'<span style="white-space:nowrap">{s[a]}-{s[b]}</span>') if s else '-'
-        out+=f'''<section><h2>Pool {e(k)}<small>{"Finished" if g["full"] else f"{g['done']} of {len(g['fixtures'])} played"}</small></h2>{table(['#','Player','Played','Won','Diff'],rows,1 if g["full"] else 0)}<details{"" if g["full"] else " open"}><summary>Matches</summary>{table(['Round','Match','Score'],[[Raw(who(a)+"<br>v "+who(b)),sc(a,b,s)] for _,a,b,s in g['fixtures']],0,[x[0] for x in g['fixtures']])}</details></section>'''
+        sc=lambda a,b,s:Raw(f'<span style="white-space:nowrap">{s[a]}-{s[b]}</span>') if s else '-';nt=f'<small>{"Finished" if g["full"] else f"{g['done']} of {len(g['fixtures'])} played"}</small>'
+        st+=f'''<section><h2>Pool {e(k)}{nt}</h2>{table(['#','Player','Played','Won','Diff'],rows,thru if g["full"] else 0)}</section>'''
+        fx+=f'''<section><h2>Pool {e(k)}{nt}</h2>{table(['Round','Match','Score'],[[Raw(who(a)+"<br>v "+who(b)),sc(a,b,s)] for _,a,b,s in g['fixtures']],0,[x[0] for x in g['fixtures']])}</section>'''
     for m in Z['ko']:
         s=m['score'];side=lambda z,t:who(z) if z else e(t)
         ko+=f'''<div class="t{" f" if m["name"]=="Final" else ""}"><div class="h"><span>{e(m["name"])}</span></div><div class="r{" w" if s and s[0]>s[1] else ""}"><span>{side(m["pa"],m["a"])}</span><span>{s[0] if s else ""}</span></div><div class="r{" w" if s and s[1]>s[0] else ""}"><span>{side(m["pb"],m["b"])}</span><span>{s[1] if s else ""}</span></div></div>'''
-    return (f'<section><h2>Knockouts</h2>{ko}</section>' if ko else '')+f'<div class="cols">{out}</div><p class="n">Pools are ordered by matches won, then results between players level on wins, then points difference.</p>'
-LIVE='''<script>setInterval(async()=>{if(document.hidden)return;try{const t=new DOMParser().parseFromString(await(await fetch(location.pathname+'?t='+Date.now())).text(),'text/html').querySelector('main'),m=document.querySelector('main');if(t&&t.innerHTML!==window.was){const o=[...m.querySelectorAll('details')].map(d=>d.open);if(window.was){m.innerHTML=t.innerHTML;m.querySelectorAll('details').forEach((d,i)=>{if(i in o)d.open=o[i]})}window.was=t.innerHTML}}catch(e){}},60000)</script>'''  # an open page picks up new scores by itself
+    P={'pools':f'<section><h2>Pools<small>{done} of {n} matches played</small></h2><div class="slots">{"".join(card(k,[who(p) for p in T]) for k,T in G.items())}</div></section>',
+       'fixtures':f'<div class="cols">{fx}</div>','standings':f'<div class="cols">{st}</div><p class="n">Ordered by matches won, then results between players level on wins, then points difference. '+('The top two in each pool go through to the quarter-finals, if they are played.' if thru==2 else 'The winner of each pool goes through.')+'</p>'}
+    if ko:P['knockouts']=f'<section><h2>Knockouts</h2>{f"<p class=n>{e(u['ko_note'])}</p>" if u.get('ko_note') else ''}{ko}</section>'
+    P['first']='knockouts' if any(m['score'] for m in Z['ko']) else 'standings' if done else 'pools';return P
+LIVE='''<script>setInterval(async()=>{if(document.hidden)return;try{const t=new DOMParser().parseFromString(await(await fetch(location.pathname+'?t='+Date.now())).text(),'text/html').querySelector('main'),m=document.querySelector('main');if(t&&t.innerHTML!==window.was){const o=[...m.querySelectorAll('details')].map(d=>d.open);if(window.was){m.innerHTML=t.innerHTML;m.querySelectorAll('details').forEach((d,i)=>{if(i in o)d.open=o[i]});window.showTab&&showTab()}window.was=t.innerHTML}}catch(e){}},60000)</script>'''  # an open page picks up new scores by itself
 def upcoming(u):
     """The page for an announced event. An entry is a player key, a plain name for someone with no page yet, or a list of two for a doubles pair (one name alone in the list is looking for a partner)."""
     d=u['date'];f=1 if u['format']=='singles' else 2;n=C.Counter(p for v in E for m in v['matches'] if len(m[1])==f for p in m[1]+m[2]);R=index(E,f)[0];P=u['players'];at,left,label=stage(u);pairs=any(isinstance(p,list) for p in P) or u.get('pairs')
@@ -253,10 +268,10 @@ def upcoming(u):
     go=f'<div class="btns"><a href="{e(u["register"])}">{"Join the waiting list" if at=="full" else "Register"}</a></div>' if at!='closed' and u.get('register','').startswith('https://') else ''
     tell={'open':f'{left} of {u["places"]} places left.' if u.get('places') else 'Registrations are open.','full':'All places are taken.','closed':''}[at]+(f' Registration closes {e(u["closes"])}.' if at=='open' and u.get('closes') else '')+(f' {e(u["how"])}' if at!='closed' and u.get('how') else '')
     K=[(u['time'],'time'),place(u),(f'{len(P)} of {u["places"]}' if at=='open' and u.get('places') else len(P),f'{unit}s registered' if at=='open' else f'{unit}s')]+([(u['fee'],'entry fee')] if u.get('fee') else [])
-    body=f'''{kpi(*K)}{go}{pools(u,who)}<div class="cols">
-<section><h2>{unit.capitalize()}s<small>{label if at!='open' or u.get('places') else 'Registrations open'}</small></h2>{f'<p class="n">{tell}</p>' if tell else ''}{table(['#',unit.capitalize(),Raw(f"{X['short']} {BETA}")],rows) if rows else '<p class="n">Nobody yet. Be the first.</p>'}<p class="n">In order of registration. {X['short']} is for {u['format']}{", averaged for each pair," if pairs else ""} and shows after {MIN['rating']} {u['format']} matches.</p></section>
-<section><h2>Format</h2>{"".join(f'<div class="t"><div class="h"><span>{e(a)}</span></div><p style="margin:4px 0 0">{e(b)}</p></div>' for a,b in u['steps'])}<p class="n">{e(u.get('note',"The format may change on the night, depending on the time left and court bookings."))}</p><p class="n">Scores and standings will be added to this page after the event.</p></section></div>{LIVE if u.get("pools") else ""}'''
-    page(EV/d/'index.html','../../2026/',u['title'],f'{day(d)} {d[:4]}. {u["line"]}',body,theme(d),f'<nav class="bc" aria-label="Breadcrumb"><a href="../index.html">Events</a><span aria-current="page">{e(u["title"])}</span></nav>',f'{day(d)} {d[:4]}, {u["time"]}, {", ".join(place(u))}. '+(f'Registrations open. {label}.' if at=='open' and u.get('places') else 'Registrations open.' if at=='open' else f'{len(P)} {unit}s.'))
+    W=pools(u,who);first=W.pop('first','registrations')
+    W={'registrations':f'''<section><h2>{unit.capitalize()}s<small>{label if at!='open' or u.get('places') else 'Registrations open'}</small></h2>{f'<p class="n">{tell}</p>' if tell else ''}{table(['#',unit.capitalize(),Raw(f"{X['short']} {BETA}")],rows) if rows else '<p class="n">Nobody yet. Be the first.</p>'}<p class="n">In order of registration. {X['short']} is for {u['format']}{", averaged for each pair," if pairs else ""} and shows after {MIN['rating']} {u['format']} matches.</p></section>''',**W,'format':f'''<section><h2>Format</h2>{"".join(f'<div class="t"><div class="h"><span>{e(a)}</span></div><p style="margin:4px 0 0">{e(b)}</p></div>' for a,b in u['steps'])}<p class="n">{e(u.get('note',"The format may change on the night, depending on the time left and court bookings."))}</p><p class="n">Scores and standings will be added to this page after the event.</p></section>'''}
+    body=kpi(*K)+go+f'<nav class="tabs" aria-label="Event" data-first="{first}">'+''.join(f'<a href="#{k}">{k.capitalize()}</a>' for k in W)+'</nav>'+''.join(f'<div data-tab="{k}">{v}</div>' for k,v in W.items())+'<script src="../../2026/tabs.js"></script>'+(LIVE if u.get('pools') else '')
+    page(EV/at_(u)/'index.html','../../2026/',u['title'],f'{day(d)} {d[:4]}. {u["line"]}',body,theme(d),f'<nav class="bc" aria-label="Breadcrumb"><a href="../index.html">Events</a><span aria-current="page">{e(u["title"])}</span></nav>',f'{day(d)} {d[:4]}, {u["time"]}, {", ".join(place(u))}. '+(f'Registrations open. {label}.' if at=='open' and u.get('places') else 'Registrations open.' if at=='open' else f'{len(P)} {unit}s.'))
 def events():
     """../events/index.html: every event, newest first, by month."""
     out=f'<section id="next"><h2>Next event{"s" if len(UP)>1 else ""}</h2>{soon("")}</section>' if UP else ''
@@ -286,4 +301,10 @@ players()
 for i in range(len(E)):
     if not E[i].get('url'):event(i)
 for u in UP:upcoming(u)
+def forward(frm,to):
+    """An old event address. It keeps the tab (#standings) and carries the link preview of the page it leads to."""
+    m=''.join(re.findall(r'<meta property="og:[^>]*>|<title>.*?</title>|<meta name="twitter[^>]*>',(EV/to/'index.html').read_text()));(EV/frm).mkdir(exist_ok=True)
+    (EV/frm/'index.html').write_text(f'<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex">{m}<link rel="canonical" href="https://viz.ag/pickleball/events/{to}/"><noscript><meta http-equiv="refresh" content="0;url=../{to}/"></noscript><script>location.replace("../{to}/"+location.search+location.hash)</script><p><a href="../{to}/">This page has moved</a></p></html>\n')
+for d_,s_ in ADDR.items():
+    for o in {d_,*(k for k,v in ESLUGS.items() if v==d_)}-{s_}:forward(o,s_)
 events();[season(y) for y in YEARS];home();print(len(E),'event pages')

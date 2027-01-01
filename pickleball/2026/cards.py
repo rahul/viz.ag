@@ -30,7 +30,7 @@ def fit(d,t):
 n=0
 for x in sorted([P/'index.html',*P.glob('20[0-9][0-9]/index.html'),P/'players/index.html',P/'events/index.html',*P.glob('players/*/index.html'),*P.glob('events/*/index.html')]):
     t=x.read_text()
-    if 'card.jpg' not in t:continue
+    if 'card.jpg' not in t or '<h1>' not in t:continue  # an old address that only forwards has no heading
     title,sub=(html.unescape(m) for m in re.search(r'<h1>(.*?)</h1><p>(.*?)</p>',t).groups())
     if x.parent.parent.name=='players':sub='Player profile'
     th=re.search(r'data-theme="([\w-]+)"',t);th=th[1] if th and th[1] in LOOK else 'club';BG,YE,INK,DIM=(LOOK[th][c] for c in('bg','accent','ink','dim'))
