@@ -249,9 +249,9 @@ def pools(u,who):
         sc=lambda a,b,s:Raw(f'<span style="white-space:nowrap">{s[a]}-{s[b]}</span>'+('<span class="d">walkover</span>' if [a,b] in wo or [b,a] in wo else '')) if s else '-';nt=f'<small>{"Finished" if g["full"] else f"{g['done']} of {len(g['fixtures'])} played"}</small>'
         st+=f'''<section><h2>Pool {e(k)}{nt}</h2>{table(['#','Player','Played','Won','Diff'],rows,thru if g["full"] else 0)}</section>'''
         fx+=f'''<section><h2>Pool {e(k)}{nt}</h2>{table(['Round','Match','Score'],[[Raw(who(a)+"<br>v "+who(b)),sc(a,b,s)] for _,a,b,s in g['fixtures']],0,[x[0] for x in g['fixtures']])}</section>'''
-    for m in Z['ko']:
-        s=m['score'];side=lambda z,t:who(z) if z else e(t)
-        ko+=f'''<div class="t{" f" if m["name"]=="Final" else ""}"><div class="h"><span>{e(m["name"])}</span></div><div class="r{" w" if s and s[0]>s[1] else ""}"><span>{side(m["pa"],m["a"])}</span><span>{s[0] if s else ""}</span></div><div class="r{" w" if s and s[1]>s[0] else ""}"><span>{side(m["pb"],m["b"])}</span><span>{s[1] if s else ""}</span></div></div>'''
+    for m,r_ in zip(Z['ko'],u.get('ko',[])):
+        how={'rally':'Rally scoring','side-out':'Side-out scoring'}.get(r_.get('scoring',u.get('scoring')),'');s=m['score'];side=lambda z,t:who(z) if z else e(t)
+        ko+=f'''<div class="t{" f" if m["name"]=="Final" else ""}"><div class="h"><span>{e(m["name"])}</span><span>{how}</span></div><div class="r{" w" if s and s[0]>s[1] else ""}"><span>{side(m["pa"],m["a"])}</span><span>{s[0] if s else ""}</span></div><div class="r{" w" if s and s[1]>s[0] else ""}"><span>{side(m["pb"],m["b"])}</span><span>{s[1] if s else ""}</span></div></div>'''
     P={'pools':f'<section><h2>Pools<small>{done} of {n} matches played</small></h2><div class="slots">{"".join(card(k,[who(p) for p in T]) for k,T in G.items())}</div></section>',
        'fixtures':f'<div class="cols">{fx}</div>','standings':f'<div class="cols">{st}</div><p class="n">Ordered by matches won, then results between players level on wins, then points difference. '+('The top two in each pool go through to the quarter-finals, if they are played.' if thru==2 else 'The winner of each pool goes through.')+'</p>'}
     if ko:P['knockouts']=f'<section><h2>Knockouts</h2>{f"<p class=n>{e(u['ko_note'])}</p>" if u.get('ko_note') else ''}{ko}</section>'
