@@ -94,7 +94,7 @@ def page(path,up,title,sub,body,th,nav='',about=''):
 <html lang="en" data-theme="{th}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)}</title>
 <meta name="description" content="{e(about)}"><link rel="canonical" href="{web}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="{e(F['club'])}"><meta property="og:url" content="{web}"><meta property="og:title" content="{e(full)}"><meta property="og:description" content="{e(about)}">
-<meta property="og:image" content="{web}card.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="{web}card.jpg{"" if th=="club" else "?v="+th}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,600;0,700;0,800;1,900&display=swap">
 <link rel="stylesheet" href="{up}themes.css?v={VER["themes.css"]}"><link rel="stylesheet" href="{up}site.css?v={VER["site.css"]}"></head><body><main>{nav}<header{' class="hero"' if home else ''}>{f'<img src="events/tribes/logo.png" width="84" height="84" alt="">' if home else ''}<div><h1>{e(title)}</h1><p>{e(sub)}</p></div></header>
 {body}
