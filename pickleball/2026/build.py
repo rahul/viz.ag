@@ -266,8 +266,8 @@ def upcoming(u):
     """The page for an announced event. An entry is a player key, a plain name for someone with no page yet, or a pair joined with a plus, such as "p14+New Name" (one name and a plus is looking for a partner).
     "divisions" holds several of them, each with its own players, places, registration, pools, scores, knockouts and steps."""
     d=u['date'];f=1 if u['format']=='singles' else 2;n=C.Counter(p for v in E for m in v['matches'] if len(m[1])==f for p in m[1]+m[2]);R=index(E,f)[0];V=u.get('divisions') or [u];unit='pair' if f==2 else 'player'
-    parts=lambda x:x if isinstance(x,list) else x.split('+');one=lambda p:link(p,'../../players/') if p in Q else e(p)
-    who=lambda x:' &amp; '.join(one(p) for p in parts(x) if p)+(' <span class="n">needs a partner</span>' if f==2 and len([p for p in parts(x) if p])==1 and x!='TBD' else '')
+    parts=lambda x:x if isinstance(x,list) else x.split('+');plain=lambda p:(lambda w:f'<span class="p np">{e(w[0])}'+(f' <small>{e(w[1])}</small>' if len(w)>1 else '')+'</span>')(p.rsplit(' ',1));one=lambda p:link(p,'../../players/') if p in Q else e(p) if p=='TBD' else plain(p)  # no page yet: same look as the others, without the link
+    who=lambda x:('<span class="pr">'+' &amp; '.join(one(p) for p in parts(x) if p)+'</span>' if f==2 and x!='TBD' else ' &amp; '.join(one(p) for p in parts(x) if p))+(' <span class="n">needs a partner</span>' if f==2 and len([p for p in parts(x) if p])==1 and x!='TBD' else '')
     def tsi(x):
         v=[R[p] if p in Q and n[p]>=MIN['rating'] else None for p in parts(x)];return round(sum(v)/len(v)) if None not in v else '-'
     any_=[k for k in('pools','fixtures','standings','knockouts') if any(k in pools(v,who) for v in V)]
