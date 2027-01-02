@@ -1,4 +1,4 @@
-"""Fixtures, standings and knockouts of an event in progress. Used by build.py and by the score bot, so both follow the same rules. Plain data in and out."""
+"""Fixtures, standings and knockouts of an event, or of one division of it. An entry is a player ("p14") or a pair ("p14+p42"). Used by build.py and by the score bot, so both follow the same rules. Plain data in and out."""
 def state(u):
     """Returns {"pools":{name:{fixtures,order,rows,done,full}},"ko":[{name,a,b,pa,pb,score,win}]}. Stops on a score that cannot be right."""
     G=u.get('pools') or {};seen=[p for T in G.values() for p in T if p!='TBD'];S={};first={};out={}  # first: who came where, "A" for the winner of Pool A and "A2" for the runner-up
@@ -25,7 +25,7 @@ def state(u):
     K=[]
     for m in u.get('ko',[]):
         # "=p14" is a named player, when someone plays in another's place
-        side=lambda z:(z[1:],'') if str(z)[0]=='=' else (K[int(z[1:])-1]['lose'],f'Loser of {K[int(z[1:])-1]["name"]}') if str(z)[0]=='L' else (first.get(z),f'Runner-up of Pool {z[0]}' if z.endswith('2') else f'Winner of Pool {z}') if isinstance(z,str) else (K[z]['win'],f'Winner of {K[z]["name"]}')
+        side=lambda z:(z[1:],'') if str(z)[0]=='=' else (K[int(z[1:])-1]['lose'],f'Loser of {K[int(z[1:])-1]["name"]}') if str(z)[0]=='L' else (first.get(z),(('Second' if z.endswith('2') else 'First')+' in the table') if len(G)==1 else f'Runner-up of Pool {z[0]}' if z.endswith('2') else f'Winner of Pool {z}') if isinstance(z,str) else (K[z]['win'],f'Winner of {K[z]["name"]}')
         (pa,a),(pb,b)=side(m['a']),side(m['b']);s=m.get('score')
         if s and (not pa or not pb or s[0]==s[1]):raise ValueError(f'{m["name"]}: both players must be known before it has a score.')
         K.append({'name':m['name'],'a':a,'b':b,'pa':pa,'pb':pb,'score':s,'win':(pa if s[0]>s[1] else pb) if s else None,'lose':(pb if s[0]>s[1] else pa) if s else None})
