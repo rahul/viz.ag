@@ -128,6 +128,9 @@ kpi=lambda *k:'<div class="k">'+''.join(f'<div><b>{e(str(a))}</b><span>{e(b)}</s
 def insta(d):
     """Links to an event's Instagram posts, from instagram_posts in config.json."""
     return ''.join(f'<a class="go" href="{e(u)}">{"Watch" if "/reel/" in u else "See the photos"} on Instagram</a>' for u in F['instagram_posts'].get(d,[]))
+def scored(ev):
+    """Scoring type of an event, from "scoring" in data.json: rally, side-out, or mixed with one letter per match (R or S) in "scoring_by_match"."""
+    return {'rally':', rally scoring','side-out':', side-out scoring','mixed':', rally and side-out scoring'}.get(ev.get('scoring'),'')
 def event(i):
     ev=E[i];M=ev['matches'];d=ev['date'];S=C.defaultdict(lambda:[0,0,0]);pr=C.defaultdict(lambda:[0,0,0]);mates=C.defaultdict(set)
     for _,A,B,g in M:
@@ -159,7 +162,7 @@ def event(i):
         for c,G in itertools.groupby(M,key=lambda m:m[0]):
             G=list(G);out+=f'<section><h2>{e(c or "Results")}<small>{len(G)} matches</small></h2>{"".join(map(game,G[:12]))}'+(f'<details><summary>Show the other {len(G)-12}</summary>{"".join(map(game,G[12:]))}</details>' if len(G)>12 else '')+'</section>'
     lk=lambda j,t:f'<a href="../../2026/{url(E[j])}">{t}</a>' if 0<=j<len(E) else ''
-    page(EV/at_(ev)/'index.html','../../2026/',ev['title'],f'{day(d)} {d[:4]}',kpi(*k)+insta(d)+'<div class="cols">'+out+'</div>',theme(d),f'<nav class="bc" aria-label="Breadcrumb"><a href="../index.html">Events</a><a href="../index.html#{d[:7]}">{MON[int(d[5:7])-1]} {d[:4]}</a><span aria-current="page">{e(ev["title"])}</span></nav><nav aria-label="More"><a href="../../{d[:4]}/index.html">Season {d[:4]}</a>{lk(i-1,"Previous")}{lk(i+1,"Next")}</nav>',f'{day(d)} {d[:4]}: {len(M)} matches, {len(S)} players. See the scores and standings.')
+    page(EV/at_(ev)/'index.html','../../2026/',ev['title'],f'{day(d)} {d[:4]}'+scored(ev),kpi(*k)+insta(d)+'<div class="cols">'+out+'</div>',theme(d),f'<nav class="bc" aria-label="Breadcrumb"><a href="../index.html">Events</a><a href="../index.html#{d[:7]}">{MON[int(d[5:7])-1]} {d[:4]}</a><span aria-current="page">{e(ev["title"])}</span></nav><nav aria-label="More"><a href="../../{d[:4]}/index.html">Season {d[:4]}</a>{lk(i-1,"Previous")}{lk(i+1,"Next")}</nav>',f'{day(d)} {d[:4]}: {len(M)} matches, {len(S)} players. See the scores and standings.')
 
 BETA='<i class="beta">beta</i>' if X.get('beta') else ''  # set "beta":false in config.json to take the tag and note away
 NOTE=f'<li><b>{X["short"]} is in beta.</b> We are still experimenting with it, so the way it works and the numbers will change.</li>' if BETA else ''
