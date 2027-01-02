@@ -255,7 +255,7 @@ def pools(u,who,unit='Player'):
         ko+=f'''<div class="t{" f" if m["name"]=="Final" else ""}"><div class="h"><span>{e(m["name"])}</span><span>{how}</span></div><div class="r{" w" if s and s[0]>s[1] else ""}"><span>{side(m["pa"],m["a"])}</span><span>{s[0] if s else ""}</span></div><div class="r{" w" if s and s[1]>s[0] else ""}"><span>{side(m["pb"],m["b"])}</span><span>{s[1] if s else ""}</span></div></div>'''
     KO={'knockouts':f'<section><h2>Knockouts</h2>{f"<p class=n>{e(u['ko_note'])}</p>" if u.get('ko_note') else ''}{ko}</section>'} if ko else {}
     if not any(G.values()):
-        return {**KO,'pools':f'''<section><h2>Pools<small>To be drawn</small></h2><p class="n">Pools will be announced soon. Fixtures, scores and standings will then appear here and be updated through the event.</p><div class="slots">{"".join(card(k,[""]*u["pool_size"]) for k in G)}</div></section>'''}
+        return {**KO,'pools':f'''<section><h2>Pools<small>To be drawn</small></h2><p class="n">Pools will be announced soon. Fixtures, scores and standings will then appear here and be updated through the event.</p><div class="slots">{"".join(card(k,[""]*(u["pool_size"][k] if isinstance(u["pool_size"],dict) else u["pool_size"])) for k in G)}</div></section>'''}
     fx=st='';wo=u.get('walkovers',[]);thru=2 if any(str(m[s])[0]!='L' and str(m[s])[1:]=='2' for m in u.get('ko',[]) for s in 'ab') else 1;n=sum(len(g['fixtures']) for g in Z['pools'].values());done=sum(g['done'] for g in Z['pools'].values())
     for k,g in Z['pools'].items():
         R=g['rows'];rows=[[Raw(who(p)),R[p][0],R[p][1],f'{R[p][2]:+d}' if R[p][0] else '-'] for p in g['order']]+[['TBD','-','-','-']]*g['tbd']
