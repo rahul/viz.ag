@@ -156,7 +156,7 @@ def event(i):
             std=[[n,*v[:3],f'{v[3]:+d}'] for (q,n),v in sorted(T.items(),key=lambda x:(-x[1][1],-x[1][2],-x[1][3])) if q==dv]
             out+=f'<section><h2>{dv+" teams" if dv else "Team standings"}<small>{"before the knockouts" if ko else ""}</small></h2>{table(["#","Team","Ties","Won","Matches","Diff"],std)}</section>'
         out+=f'<section><h2>Ties</h2>{"".join(c for _,c in sorted(cards,key=lambda c:not c[0]))}</section>'
-    if fixed: out+=f'<section><h2>Pairs</h2>{table(["#","Pair","Played","Won","Diff"],[[Raw(" &amp; ".join(link(p,'../../players/') for p in q)),*r] for q,r in zip([x[0] for x in sorted(pr.items(),key=lambda x:(-x[1][1],-x[1][2]))],[z[1:] for z in rank(pr,str)])],3)}</section>'
+    if fixed: out+=f'<section><h2>Pairs</h2>{table(["#","Pair","Played","Won","Diff"],[[Raw('<span class="pr">'+" &amp; ".join(link(p,'../../players/') for p in q)+'</span>'),*r] for q,r in zip([x[0] for x in sorted(pr.items(),key=lambda x:(-x[1][1],-x[1][2]))],[z[1:] for z in rank(pr,str)])],3)}</section>'
     pl=rank(S,lambda p:Raw(link(p,'../../players/')));out+=f'<section><h2>Players</h2>{table(H,pl[:10],3)}'+(f'<details><summary>All {len(pl)} players</summary>{table(H,pl,3)}</details>' if len(pl)>10 else '')+'<p class="n">Ordered by matches won, then points difference.</p></section>'
     if not ties:
         for c,G in itertools.groupby(M,key=lambda m:m[0]):
@@ -249,20 +249,22 @@ def pools(u,who,unit='Player'):
     if not G:return {}
     one=len(G)==1;nm_=lambda k:'All pairs' if one and unit=='Pair' else 'All players' if one else f'Pool {e(k)}'
     card=lambda k,T:f'<div class="t"><b>{nm_(k)}</b><ol>{"".join(f"<li><span>{x}</span></li>" for x in T)}</ol></div>'
+    Z=state(u);ko=''
+    for m,r_ in zip(Z['ko'],u.get('ko',[])):
+        how={'rally':'Rally scoring','side-out':'Side-out scoring'}.get(r_.get('scoring',u.get('scoring')),'');s=m['score'];side=lambda z,t:who(z) if z else e(t)
+        ko+=f'''<div class="t{" f" if m["name"]=="Final" else ""}"><div class="h"><span>{e(m["name"])}</span><span>{how}</span></div><div class="r{" w" if s and s[0]>s[1] else ""}"><span>{side(m["pa"],m["a"])}</span><span>{s[0] if s else ""}</span></div><div class="r{" w" if s and s[1]>s[0] else ""}"><span>{side(m["pb"],m["b"])}</span><span>{s[1] if s else ""}</span></div></div>'''
+    KO={'knockouts':f'<section><h2>Knockouts</h2>{f"<p class=n>{e(u['ko_note'])}</p>" if u.get('ko_note') else ''}{ko}</section>'} if ko else {}
     if not any(G.values()):
-        return {'pools':f'''<section><h2>Pools<small>To be drawn</small></h2><p class="n">Pools will be announced soon. Fixtures, scores and standings will then appear here and be updated through the event.</p><div class="slots">{"".join(card(k,[""]*u["pool_size"]) for k in G)}</div></section>'''}
-    Z=state(u);fx=st=ko='';wo=u.get('walkovers',[]);thru=2 if any(str(m[s])[0]!='L' and str(m[s])[1:]=='2' for m in u.get('ko',[]) for s in 'ab') else 1;n=sum(len(g['fixtures']) for g in Z['pools'].values());done=sum(g['done'] for g in Z['pools'].values())
+        return {**KO,'pools':f'''<section><h2>Pools<small>To be drawn</small></h2><p class="n">Pools will be announced soon. Fixtures, scores and standings will then appear here and be updated through the event.</p><div class="slots">{"".join(card(k,[""]*u["pool_size"]) for k in G)}</div></section>'''}
+    fx=st='';wo=u.get('walkovers',[]);thru=2 if any(str(m[s])[0]!='L' and str(m[s])[1:]=='2' for m in u.get('ko',[]) for s in 'ab') else 1;n=sum(len(g['fixtures']) for g in Z['pools'].values());done=sum(g['done'] for g in Z['pools'].values())
     for k,g in Z['pools'].items():
         R=g['rows'];rows=[[Raw(who(p)),R[p][0],R[p][1],f'{R[p][2]:+d}' if R[p][0] else '-'] for p in g['order']]+[['TBD','-','-','-']]*g['tbd']
         sc=lambda a,b,s:Raw(f'<span style="white-space:nowrap">{s[a]}-{s[b]}</span>'+('<span class="d">walkover</span>' if [a,b] in wo or [b,a] in wo else '')) if s else '-';nt=f'<small>{"Finished" if g["full"] else f"{g['done']} of {len(g['fixtures'])} played"}</small>'
         st+=f'''<section><h2>{nm_(k)}{nt}</h2>{table(['#',unit,'Played','Won','Diff'],rows,thru if g["full"] else 0)}</section>'''
         fx+=f'''<section><h2>{nm_(k)}{nt}</h2>{table(['Round','Match','Score'],[[Raw(who(a)+"<br>v "+who(b)),sc(a,b,s)] for _,a,b,s in g['fixtures']],0,[x[0] for x in g['fixtures']])}</section>'''
-    for m,r_ in zip(Z['ko'],u.get('ko',[])):
-        how={'rally':'Rally scoring','side-out':'Side-out scoring'}.get(r_.get('scoring',u.get('scoring')),'');s=m['score'];side=lambda z,t:who(z) if z else e(t)
-        ko+=f'''<div class="t{" f" if m["name"]=="Final" else ""}"><div class="h"><span>{e(m["name"])}</span><span>{how}</span></div><div class="r{" w" if s and s[0]>s[1] else ""}"><span>{side(m["pa"],m["a"])}</span><span>{s[0] if s else ""}</span></div><div class="r{" w" if s and s[1]>s[0] else ""}"><span>{side(m["pb"],m["b"])}</span><span>{s[1] if s else ""}</span></div></div>'''
     P={'pools':f'<section><h2>Pools<small>{done} of {n} matches played</small></h2><div class="slots{" two" if unit=="Pair" else ""}">{"".join(card(k,[who(p) for p in T]) for k,T in G.items())}</div></section>',
        'fixtures':f'<div class="cols">{fx}</div>','standings':f'<div class="cols">{st}</div><p class="n">Ordered by matches won, then results between {unit.lower()}s level on wins, then points difference. '+('' if not u.get('ko') else 'The top two play the final.' if one else 'The top two in each pool go through.' if thru==2 else 'The winner of each pool goes through.')+'</p>'}
-    if ko:P['knockouts']=f'<section><h2>Knockouts</h2>{f"<p class=n>{e(u['ko_note'])}</p>" if u.get('ko_note') else ''}{ko}</section>'
+    P.update(KO)
     P['first']='knockouts' if any(m['score'] for m in Z['ko']) else 'standings' if done else 'pools';return P
 LIVE='''<script>setInterval(async()=>{if(document.hidden)return;try{const t=new DOMParser().parseFromString(await(await fetch(location.pathname+'?t='+Date.now())).text(),'text/html').querySelector('main'),m=document.querySelector('main');if(t&&t.innerHTML!==window.was){const o=[...m.querySelectorAll('details')].map(d=>d.open);if(window.was){m.innerHTML=t.innerHTML;m.querySelectorAll('details').forEach((d,i)=>{if(i in o)d.open=o[i]});window.showTab&&showTab()}window.was=t.innerHTML}}catch(e){}},60000)</script>'''  # an open page picks up new scores by itself
 def upcoming(u):
@@ -283,7 +285,7 @@ def upcoming(u):
         W=pools(v,who,unit.capitalize());q=W.pop('first','registrations');first=max(first,q,key=order.index)
         W['registrations']=f'''{go}<section><h2>{unit.capitalize()}s<small>{label}</small></h2>{f'<p class="n">{tell}</p>' if tell else ''}{table(['#',unit.capitalize(),Raw(f"{X['short']} {BETA}")],rows) if rows else '<p class="n">Nobody yet. Be the first.</p>'}</section>'''
         W['format']=f'''<section><h2>Format</h2>{"".join(f'<div class="t"><div class="h"><span>{e(a)}</span></div><p style="margin:4px 0 0">{e(b)}</p></div>' for a,b in v.get('steps',[])) or '<p class="n">The format will be announced soon.</p>'}</section>'''
-        for k in any_:W.setdefault(k,f'<p class="n">{e(v.get("pool_note","This will appear once the pools are drawn."))}</p>' if k!='knockouts' else '<p class="n">Not decided yet.</p>')
+        for k in any_:W.setdefault(k,f'<p class="n">{e(v.get("pool_note","This will appear once the pools are drawn."))}</p>' if k!='knockouts' else f'<p class="n">{e(v.get("ko_soon","Not decided yet."))}</p>')
         for k,h in W.items():tabs[k]+=f'<div{z}>{top}{h}</div>' if z else h
     tabs['registrations']+=f'<p class="n">In order of registration. {X["short"]} is for {u["format"]}{", averaged for each pair," if f==2 else ""} and shows after {MIN["rating"]} {u["format"]} matches.</p>'
     tabs['format']+=f'''<p class="n">{e(u.get('note',"The format may change on the day, depending on the time left and court bookings."))}</p><p class="n">Scores and standings are added to this page during the event.</p>''' if d not in PAST else ''
