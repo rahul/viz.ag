@@ -280,7 +280,7 @@ def upcoming(u):
         W=pools(v,who,unit.capitalize());q=W.pop('first','registrations');first=max(first,q,key=order.index)
         W['registrations']=f'''{go}<section><h2>{unit.capitalize()}s<small>{label}</small></h2>{f'<p class="n">{tell}</p>' if tell else ''}{table(['#',unit.capitalize(),Raw(f"{X['short']} {BETA}")],rows) if rows else '<p class="n">Nobody yet. Be the first.</p>'}</section>'''
         W['format']=f'''<section><h2>Format</h2>{"".join(f'<div class="t"><div class="h"><span>{e(a)}</span></div><p style="margin:4px 0 0">{e(b)}</p></div>' for a,b in v.get('steps',[])) or '<p class="n">The format will be announced soon.</p>'}</section>'''
-        for k in any_:W.setdefault(k,'<p class="n">This will appear once the pools are drawn.</p>' if k!='knockouts' else '<p class="n">Not decided yet.</p>')
+        for k in any_:W.setdefault(k,f'<p class="n">{e(v.get("pool_note","This will appear once the pools are drawn."))}</p>' if k!='knockouts' else '<p class="n">Not decided yet.</p>')
         for k,h in W.items():tabs[k]+=f'<div{z}>{top}{h}</div>' if z else h
     tabs['registrations']+=f'<p class="n">In order of registration. {X["short"]} is for {u["format"]}{", averaged for each pair," if f==2 else ""} and shows after {MIN["rating"]} {u["format"]} matches.</p>'
     tabs['format']+=f'''<p class="n">{e(u.get('note',"The format may change on the day, depending on the time left and court bookings."))}</p><p class="n">Scores and standings are added to this page during the event.</p>''' if d not in PAST else ''

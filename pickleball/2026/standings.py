@@ -20,12 +20,12 @@ def state(u):
         done=sum(1 for f in fx if f[3]);O=sorted(P,key=key) if done else P;full=bool(fx) and done==len(fx) and 'TBD' not in T
         if full:
             first[k]=O[0]
-            if len(O)>1:first[k+'2']=O[1]
+            for i,p in enumerate(O[1:4],2):first[f'{k}{i}']=p
         out[k]={'fixtures':fx,'order':O,'rows':R,'done':done,'full':full,'tbd':T.count('TBD')}
     K=[]
     for m in u.get('ko',[]):
         # "=p14" is a named player, when someone plays in another's place
-        side=lambda z:(z[1:],'') if str(z)[0]=='=' else (K[int(z[1:])-1]['lose'],f'Loser of {K[int(z[1:])-1]["name"]}') if str(z)[0]=='L' else (first.get(z),(('Second' if z.endswith('2') else 'First')+' in the table') if len(G)==1 else f'Runner-up of Pool {z[0]}' if z.endswith('2') else f'Winner of Pool {z}') if isinstance(z,str) else (K[z]['win'],f'Winner of {K[z]["name"]}')
+        side=lambda z:(z[1:],'') if str(z)[0]=='=' else (K[int(z[1:])-1]['lose'],f'Loser of {K[int(z[1:])-1]["name"]}') if str(z)[0]=='L' else (first.get(z),({'2':'Second','3':'Third','4':'Fourth'}.get(z[1:],'First')+' in the table') if len(G)==1 else f'Runner-up of Pool {z[0]}' if z.endswith('2') else f'Winner of Pool {z}') if isinstance(z,str) else (K[z]['win'],f'Winner of {K[z]["name"]}')
         (pa,a),(pb,b)=side(m['a']),side(m['b']);s=m.get('score')
         if s and (not pa or not pb or s[0]==s[1]):raise ValueError(f'{m["name"]}: both players must be known before it has a score.')
         K.append({'name':m['name'],'a':a,'b':b,'pa':pa,'pb':pb,'score':s,'win':(pa if s[0]>s[1] else pb) if s else None,'lose':(pb if s[0]>s[1] else pa) if s else None})
