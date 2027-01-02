@@ -35,7 +35,9 @@ def addresses():
         b=re.sub('[^a-z0-9]+','-',unicodedata.normalize('NFKD',v['title']).encode('ascii','ignore').decode().lower()).strip('-').removesuffix(v['date'][:4]).strip('-')
         s=f'{b}-{v["date"]}'.strip('-');S[s]=v['date'];now[v['date']]=s
     f.write_text(json.dumps(S,indent=0,sort_keys=True)+'\n');return S,now
-UP=[u for u in json.loads((HERE/'upcoming.json').read_text()) if u['date'] not in {v['date'] for v in E}]  # announced events. Once the results are in data.json, the results page takes over the same address
+ALL_=json.loads((HERE/'upcoming.json').read_text());DATES={v['date'] for v in E}
+UP=[u for u in ALL_ if u['date'] not in DATES]  # announced events
+PAST={u['date']:u for u in ALL_ if u['date'] in DATES and any(v.get('scores') for v in u.get('divisions',[u]))}  # finished events that keep their tabbed page; matches and TSI come from data.json
 ESLUGS,ADDR=addresses()
 SLUGS,SL=slugs();NM={p:f'{v}|{SL[p]}' for p,v in NM.items()}  # first|last|full|size|address
 def tag(p):
@@ -281,12 +283,17 @@ def upcoming(u):
         for k in any_:W.setdefault(k,'<p class="n">This will appear once the pools are drawn.</p>' if k!='knockouts' else '<p class="n">Not decided yet.</p>')
         for k,h in W.items():tabs[k]+=f'<div{z}>{top}{h}</div>' if z else h
     tabs['registrations']+=f'<p class="n">In order of registration. {X["short"]} is for {u["format"]}{", averaged for each pair," if f==2 else ""} and shows after {MIN["rating"]} {u["format"]} matches.</p>'
-    tabs['format']+=f'''<p class="n">{e(u.get('note',"The format may change on the day, depending on the time left and court bookings."))}</p><p class="n">Scores and standings are added to this page during the event.</p>'''
+    tabs['format']+=f'''<p class="n">{e(u.get('note',"The format may change on the day, depending on the time left and court bookings."))}</p><p class="n">Scores and standings are added to this page during the event.</p>''' if d not in PAST else ''
     N_=sum(len(v['players']) for v in V);op=[v for v in V if stage(v)[0]=='open'];tot=sum(v.get('places',0) for v in V)
     K=[(u['time'],'time'),place(u),(f'{N_} of {tot}' if op and tot else N_,f'{unit}s registered' if op else f'{unit}s')]+([(u['fee'],'entry fee')] if u.get('fee') else [])
+    if d in PAST:
+        K=[(next(len(v['matches']) for v in E if v['date']==d),'matches'),*K[1:]]
+        for v in V:
+            for m in state(v)['ko'] if v.get('pools') else []:
+                if m['name']=='Final' and m['win']:K.insert(0,(' & '.join(N.get(p,p) for p in parts(m['win'])),(v['name']+' champion' if v.get('name') else 'champion')+('s' if f==2 else '')))
     dv=f'<nav class="tabs divs" aria-label="Division"><a href="#" data-d="">All</a>'+''.join(f'<a href="#" data-d="{e(v["name"].lower())}">{e(v["name"])}</a>' for v in V)+'</nav>' if u.get('divisions') else ''
     T_=[k for k in order if tabs.get(k)]
-    body=kpi(*K)+f'<nav class="tabs" aria-label="Event" data-first="{first}">'+''.join(f'<a href="#{k}">{k.capitalize()}</a>' for k in T_)+'</nav>'+dv+''.join(f'<div data-tab="{k}">{tabs[k]}</div>' for k in T_)+'<script src="../../2026/tabs.js"></script>'+(LIVE if any(v.get('pools') for v in V) else '')
+    body=kpi(*K)+f'<nav class="tabs" aria-label="Event" data-first="{first}">'+''.join(f'<a href="#{k}">{k.capitalize()}</a>' for k in T_)+'</nav>'+dv+''.join(f'<div data-tab="{k}">{tabs[k]}</div>' for k in T_)+'<script src="../../2026/tabs.js"></script>'+(LIVE if d not in PAST and any(v.get('pools') for v in V) else '')
     page(EV/at_(u)/'index.html','../../2026/',u['title'],f'{day(d)} {d[:4]}. {u["line"]}',body,theme(d),f'<nav class="bc" aria-label="Breadcrumb"><a href="../index.html">Events</a><span aria-current="page">{e(u["title"])}</span></nav>',f'{day(d)} {d[:4]}, {u["time"]}, {", ".join(place(u))}. '+(f'Registrations open. {", ".join(stage(v)[2]+(" in "+v["name"] if v.get("name") else "") for v in op)}.' if op and tot else 'Registrations open.' if op else f'{N_} {unit}s.'))
 def events():
     """../events/index.html: every event, newest first, by month."""
@@ -315,7 +322,8 @@ def home():
 season_rows=lambda f:board(E,MIN['doubles'] if f==2 else MIN['singles'],f)
 players()
 for i in range(len(E)):
-    if not E[i].get('url'):event(i)
+    if E[i]['date'] in PAST:upcoming(PAST[E[i]['date']])
+    elif not E[i].get('url'):event(i)
 for u in UP:upcoming(u)
 def forward(frm,to):
     """An old event address. It keeps the tab (#standings) and carries the link preview of the page it leads to."""
